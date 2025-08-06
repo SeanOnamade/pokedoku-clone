@@ -22,10 +22,14 @@ export interface Pokemon {
   color: string;
   is_legendary: boolean;
   is_mythical: boolean;
+  // Enhanced fields for varied constraints
+  is_baby?: boolean;
+  can_evolve?: boolean;
+  base_stat_total?: number;
 }
 
 export interface Constraint {
-  type: 'pokemon_type' | 'region' | 'generation' | 'evolution_stage' | 'stat' | 'physical_trait' | 'ability';
+  type: 'pokemon_type' | 'region' | 'generation' | 'evolution_stage' | 'stat' | 'physical_trait' | 'ability' | 'special_category' | 'mechanics';
   value: string;
 }
 

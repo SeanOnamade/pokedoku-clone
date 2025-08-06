@@ -29,7 +29,9 @@ interface SpeciesResponse {
   color: { name: string };
   is_legendary: boolean;
   is_mythical: boolean;
+  is_baby: boolean;
   evolution_chain: { url: string };
+  evolves_from_species: { name: string; url: string } | null;
 }
 
 // Cache duration in seconds (24 hours)
@@ -167,6 +169,11 @@ class PokeAPIService {
 
       const generation = this.getGenerationNumber(speciesData.generation.name);
 
+      // Calculate derived stats
+      const baseStatTotal = pokemonData.stats.reduce((total, stat) => total + stat.base_stat, 0);
+      const canEvolve = speciesData.evolves_from_species !== null; // Has a pre-evolution, so can evolve
+      const isBaby = speciesData.is_baby || false;
+
       const pokemon: Pokemon = {
         id: pokemonData.id,
         name: pokemonData.name,
@@ -191,6 +198,10 @@ class PokeAPIService {
         color: speciesData.color.name,
         is_legendary: speciesData.is_legendary,
         is_mythical: speciesData.is_mythical,
+        // Enhanced fields for varied constraints
+        is_baby: isBaby,
+        can_evolve: canEvolve,
+        base_stat_total: baseStatTotal,
       };
 
       // Cache in Supabase
@@ -265,6 +276,12 @@ class PokeAPIService {
   }
 
   async getRandomPokemon(count: number = 1): Promise<Pokemon[]> {
+    // For large samples (puzzle generation), get comprehensive coverage
+    if (count > 50) {
+      return this.getComprehensivePokemonSample(count);
+    }
+    
+    // For small samples, use original random method
     const results: Pokemon[] = [];
     const maxPokemonId = 1010; // Current max in PokeAPI
 
@@ -278,6 +295,50 @@ class PokeAPIService {
       }
     }
 
+    return results;
+  }
+
+  private async getComprehensivePokemonSample(count: number): Promise<Pokemon[]> {
+    const results: Pokemon[] = [];
+    
+    // Use ALL generations for maximum coverage
+    const generationRanges = [
+      { gen: 1, start: 1, end: 151 },      // Gen 1: Kanto
+      { gen: 2, start: 152, end: 251 },    // Gen 2: Johto  
+      { gen: 3, start: 252, end: 386 },    // Gen 3: Hoenn
+      { gen: 4, start: 387, end: 493 },    // Gen 4: Sinnoh
+      { gen: 5, start: 494, end: 649 },    // Gen 5: Unova
+      { gen: 6, start: 650, end: 721 },    // Gen 6: Kalos
+      { gen: 7, start: 722, end: 809 },    // Gen 7: Alola
+      { gen: 8, start: 810, end: 905 },    // Gen 8: Galar
+      { gen: 9, start: 906, end: 1010 },   // Gen 9: Paldea
+    ];
+    
+    // Sample roughly equally from ALL generations
+    const perGeneration = Math.floor(count / generationRanges.length);
+    const extraPokemon = count % generationRanges.length;
+    
+    console.log(`Fetching ${count} Pokemon from ALL ${generationRanges.length} generations (balanced sample)...`);
+    
+    for (let i = 0; i < generationRanges.length; i++) {
+      const range = generationRanges[i];
+      const sampleSize = perGeneration + (i < extraPokemon ? 1 : 0);
+      
+      console.log(`Gen ${range.gen}: Fetching ${sampleSize} Pokemon (IDs ${range.start}-${range.end})`);
+      
+      for (let j = 0; j < sampleSize; j++) {
+        const randomId = Math.floor(Math.random() * (range.end - range.start + 1)) + range.start;
+        try {
+          const pokemon = await this.fetchPokemon(randomId);
+          results.push(pokemon);
+        } catch (error) {
+          console.error(`Failed to fetch Pokemon ${randomId} from Gen ${range.gen}:`, error);
+          // Continue with next attempt
+        }
+      }
+    }
+    
+    console.log(`✅ Comprehensive sampling complete: ${results.length} Pokemon from ${generationRanges.length} generations`);
     return results;
   }
 }

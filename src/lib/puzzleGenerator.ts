@@ -43,7 +43,7 @@ class PuzzleGeneratorService {
     if (this.initialized) return;
     
     try {
-      this.allPokemon = await pokeApiService.getRandomPokemon(150); // Reduced to prevent blocking main thread
+      this.allPokemon = await pokeApiService.getRandomPokemon(500); // Balanced: comprehensive coverage without timeouts
       this.initialized = true;
       console.log(`Puzzle generator initialized with ${this.allPokemon.length} Pokemon`);
     } catch (error) {
@@ -90,7 +90,9 @@ class PuzzleGeneratorService {
         };
 
         // Quick validation - check if each cell has at least one valid Pokemon
-        if (await this.quickValidatePuzzle(puzzle)) {
+        const isValid = await this.quickValidatePuzzle(puzzle);
+        console.log(`Attempt ${attempts} validation result:`, isValid, 'for constraints:', puzzle.constraints);
+        if (isValid) {
           console.log(`Generated valid puzzle in ${attempts} attempts`);
           return puzzle;
         }
@@ -126,9 +128,28 @@ class PuzzleGeneratorService {
           return rowValid && colValid;
         });
 
+        // Debug first few Pokemon to see data structure
+        if (row === 0 && col === 0 && validPokemon.length === 0) {
+          console.log('Sample Pokemon data for debugging:', this.allPokemon.slice(0, 3));
+          console.log('Total Pokemon in sample:', this.allPokemon.length);
+          console.log('Looking for constraint combo:', rowConstraintStr, '+', colConstraintStr);
+          
+          // Show specific Pokemon that match each constraint individually
+          const rowMatches = this.allPokemon.filter(p => ConstraintEngine.validateConstraint(p, rowConstraint));
+          const colMatches = this.allPokemon.filter(p => ConstraintEngine.validateConstraint(p, colConstraint));
+          console.log(`Pokemon matching "${rowConstraintStr}":`, rowMatches.length, rowMatches.slice(0, 3).map(p => p.name));
+          console.log(`Pokemon matching "${colConstraintStr}":`, colMatches.length, colMatches.slice(0, 3).map(p => p.name));
+        }
+
         // If no valid Pokemon found for this cell, puzzle is invalid
         if (validPokemon.length === 0) {
+          console.log(`❌ No valid Pokemon for cell [${row},${col}] with constraints:`, 
+            `"${rowConstraintStr}" + "${colConstraintStr}"`);
+          console.log('Row constraint parsed:', rowConstraint);
+          console.log('Col constraint parsed:', colConstraint);
           return false;
+        } else {
+          console.log(`✅ Cell [${row},${col}]: ${validPokemon.length} valid Pokemon for "${rowConstraintStr}" + "${colConstraintStr}"`);
         }
       }
     }
@@ -140,36 +161,139 @@ class PuzzleGeneratorService {
     const rows: string[] = [];
     const columns: string[] = [];
     
-    // Separate types and generations to avoid impossible combinations
-    const types = ['Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Flying', 'Normal', 'Rock', 'Ground', 'Fighting', 'Bug', 'Ghost'];
-    const generations = ['Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5'];
-    
-    // Strategy: Use types for ONE axis and generations for the OTHER axis
-    // This prevents impossible combinations like "Gen 1" + "Gen 2"
-    const useTypesForRows = Math.random() > 0.5;
-    
-    if (useTypesForRows) {
-      // Rows = Types, Columns = Generations  
-      const shuffledTypes = [...types].sort(() => Math.random() - 0.5);
-      const shuffledGens = [...generations].sort(() => Math.random() - 0.5);
-      
-      for (let i = 0; i < dimension; i++) {
-        rows.push(shuffledTypes[i % shuffledTypes.length]);
-        columns.push(shuffledGens[i % shuffledGens.length]);
-      }
-    } else {
-      // Rows = Generations, Columns = Types
-      const shuffledGens = [...generations].sort(() => Math.random() - 0.5);
-      const shuffledTypes = [...types].sort(() => Math.random() - 0.5);
-      
-      for (let i = 0; i < dimension; i++) {
-        rows.push(shuffledGens[i % shuffledGens.length]);
-        columns.push(shuffledTypes[i % shuffledTypes.length]);
-      }
-    }
+    // Use ALL 18 Pokemon types and comprehensive constraints
+    const constraintPools = {
+      types: ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'],
+      generations: ['Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Gen 6', 'Gen 7', 'Gen 8', 'Gen 9'],
+      regions: ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'],
+      evolution: ['Basic', 'Second', 'Final'],
+      special: ['Legendary', 'Mythical'],
+      mechanics: ['Two Types', 'Single Type']
+    };
 
-    console.log('Generated constraints (type+generation combo):', { rows, columns });
+    // Now with 1010 Pokemon, we can use full variety!
+    const result = this.generateFullyMixedConstraints(dimension, constraintPools);
+
+    console.log('Generated FULL VARIETY constraints:', result);
+    return result;
+  }
+
+  private generateMixedConstraints(dimension: number, pool1: string[], pool2: string[]): { rows: string[], columns: string[] } {
+    const rows: string[] = [];
+    const columns: string[] = [];
+    
+    const shuffled1 = [...pool1].sort(() => Math.random() - 0.5);
+    const shuffled2 = [...pool2].sort(() => Math.random() - 0.5);
+    
+    for (let i = 0; i < dimension; i++) {
+      rows.push(shuffled1[i % shuffled1.length]);
+      columns.push(shuffled2[i % shuffled2.length]);
+    }
+    
     return { rows, columns };
+  }
+
+  private generateSafeVariedConstraints(dimension: number, pools: any): { rows: string[], columns: string[] } {
+    const rows: string[] = [];
+    const columns: string[] = [];
+    
+    // SAFE strategy: Use only types for rows and generations for columns to start
+    // This is the simplest working combination we know works
+    const rowOptions = pools.types;        // Fire, Water, Grass, Electric, Psychic, Flying
+    const columnOptions = pools.generations; // Gen 1, Gen 2, Gen 3
+    
+    const shuffledRows = [...rowOptions].sort(() => Math.random() - 0.5);
+    const shuffledColumns = [...columnOptions].sort(() => Math.random() - 0.5);
+    
+    for (let i = 0; i < dimension; i++) {
+      rows.push(shuffledRows[i % shuffledRows.length]);
+      columns.push(shuffledColumns[i % shuffledColumns.length]);
+    }
+    
+    console.log('Safe variety constraints - Rows (types):', rows, 'Columns (gens):', columns);
+    return { rows, columns };
+  }
+
+  private generateFullyMixedConstraints(dimension: number, pools: any): { rows: string[], columns: string[] } {
+    const rows: string[] = [];
+    const columns: string[] = [];
+    
+    // Full variety generation with smart conflict detection
+    const allConstraints = [
+      ...pools.types,
+      ...pools.generations,
+      ...pools.regions,
+      ...pools.evolution,
+      ...pools.special,
+      ...pools.mechanics
+    ];
+    
+    // Generate random combinations and validate
+    let attempts = 0;
+    const maxAttempts = 20;
+    
+    while (attempts < maxAttempts) {
+      rows.length = 0;
+      columns.length = 0;
+      
+      // Randomly fill rows and columns
+      const shuffledConstraints = [...allConstraints].sort(() => Math.random() - 0.5);
+      
+      for (let i = 0; i < dimension; i++) {
+        rows.push(shuffledConstraints[i % shuffledConstraints.length]);
+        columns.push(shuffledConstraints[(i + dimension) % shuffledConstraints.length]);
+      }
+      
+      // Check for conflicts
+      if (this.hasConflictingConstraints(rows, columns)) {
+        attempts++;
+        console.log(`Attempt ${attempts}: Conflict detected, retrying...`);
+        continue;
+      }
+      
+      break;
+    }
+    
+    // Fallback to safe generation if all attempts failed
+    if (attempts >= maxAttempts) {
+      console.log('Using safe fallback generation due to repeated conflicts');
+      return this.generateSafeVariedConstraints(dimension, pools);
+    }
+    
+    console.log('Full variety constraints - Rows:', rows, 'Columns:', columns);
+    return { rows, columns };
+  }
+  
+  private hasConflictingConstraints(rows: string[], columns: string[]): boolean {
+    // Check for impossible combinations
+    
+    // 1. Generation conflicts: Can't have generations in both rows AND columns
+    const rowGenerations = rows.filter(r => r.startsWith('Gen '));
+    const colGenerations = columns.filter(c => c.startsWith('Gen '));
+    
+    if (rowGenerations.length > 0 && colGenerations.length > 0) {
+      console.log('❌ Conflict: Generations in both rows and columns');
+      return true;
+    }
+    
+    // 2. Region-Generation conflicts: Can't have regions vs generations (mostly redundant)
+    const rowRegions = rows.filter(r => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'].includes(r));
+    const colRegions = columns.filter(c => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'].includes(c));
+    
+    if ((rowRegions.length > 0 && colGenerations.length > 0) || 
+        (rowGenerations.length > 0 && colRegions.length > 0)) {
+      console.log('❌ Conflict: Regions vs Generations (redundant)');
+      return true;
+    }
+    
+    // 3. Region conflicts: Can't have regions in both rows AND columns  
+    if (rowRegions.length > 0 && colRegions.length > 0) {
+      console.log('❌ Conflict: Regions in both rows and columns');
+      return true;
+    }
+    
+    console.log('✅ No conflicts detected');
+    return false;
   }
 
   private calculateDifficulty(constraints: { rows: string[], columns: string[] }, dimension: number): 'easy' | 'medium' | 'hard' {

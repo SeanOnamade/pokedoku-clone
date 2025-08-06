@@ -69,7 +69,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
       try {
         // Add timeout to prevent hanging (increased for more complex puzzles)
         const timeoutPromise = new Promise<never>((_, reject) => 
-          setTimeout(() => reject(new Error('Puzzle generation timeout')), 15000)
+          setTimeout(() => reject(new Error('Puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
         );
         
         const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
@@ -218,7 +218,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
       
       if (validPokemon.length > 0) {
         const randomValid = validPokemon[Math.floor(Math.random() * validPokemon.length)];
-        return `Try: ${randomValid.name.charAt(0).toUpperCase() + randomValid.name.slice(1)}`;
+        return `💡 Try: ${randomValid.name.charAt(0).toUpperCase() + randomValid.name.slice(1)} (${randomValid.types.join('/')}) • ${validPokemon.length} valid options`;
       }
       
       return `No valid Pokémon found for ${constraints.join(' + ')}`;
@@ -363,7 +363,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                   try {
                     // Add timeout protection (increased for complex puzzles)
                     const timeoutPromise = new Promise<never>((_, reject) => 
-                      setTimeout(() => reject(new Error('New puzzle generation timeout')), 12000)
+                      setTimeout(() => reject(new Error('New puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
                     );
                     
                     const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
@@ -505,7 +505,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               try {
                 // Add timeout protection (increased for complex puzzles)
                 const timeoutPromise = new Promise<never>((_, reject) => 
-                  setTimeout(() => reject(new Error('Play again puzzle generation timeout')), 12000)
+                  setTimeout(() => reject(new Error('Play again puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
                 );
                 
                 const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
