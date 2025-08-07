@@ -1,4 +1,5 @@
 import { Pokemon, Constraint, Puzzle } from '@/types';
+import { getAllPokemon, getPokemonByConstraints, isDatabasePopulated } from '@/lib/supabase';
 import { ConstraintEngine } from './constraints';
 import { PuzzleValidator } from './puzzleValidator';
 import { pokeApiService } from './pokeapi';
@@ -16,6 +17,7 @@ export interface GeneratedPuzzle {
 class PuzzleGeneratorService {
   private allPokemon: Pokemon[] = [];
   private initialized = false;
+  private useSupabase = false;
 
   // Constraint pools for different categories
   private typeConstraints = [
@@ -43,9 +45,53 @@ class PuzzleGeneratorService {
     if (this.initialized) return;
     
     try {
-      this.allPokemon = await pokeApiService.getRandomPokemon(500); // Balanced: comprehensive coverage without timeouts
+      // Check if Supabase database is available
+      const isSupabaseReady = await isDatabasePopulated();
+      this.useSupabase = isSupabaseReady;
+      
+      if (this.useSupabase) {
+        console.log('🚀 Using Supabase for puzzle generation with complete Pokemon database!');
+        
+        // Get all Pokemon from Supabase for maximum puzzle variety
+        const supabaseResults = await getAllPokemon(1015);
+        
+        // Convert Supabase Pokemon to our Pokemon type
+        this.allPokemon = supabaseResults.map(sp => ({
+          id: sp.pokedex_number,
+          name: sp.name,
+          types: sp.types,
+          generation: sp.generation,
+          region: sp.region,
+          height: sp.height || 0,
+          weight: sp.weight || 0,
+          stats: sp.base_stats ? {
+            hp: sp.base_stats.hp,
+            attack: sp.base_stats.attack,
+            defense: sp.base_stats.defense,
+            special_attack: sp.base_stats.special_attack,
+            special_defense: sp.base_stats.special_defense,
+            speed: sp.base_stats.speed
+          } : {
+            hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
+          },
+          evolution_chain_id: 0,
+          evolution_stage: 1,
+          abilities: sp.abilities || [],
+          hidden_ability: '',
+          sprite_url: sp.sprite_url || '',
+          color: 'unknown',
+          is_legendary: sp.is_legendary,
+          is_mythical: sp.is_mythical
+        }));
+        
+        console.log(`⚡ Puzzle generator initialized with ${this.allPokemon.length} Pokemon from Supabase!`);
+      } else {
+        console.log('🔄 Falling back to PokeAPI for puzzle generation...');
+        this.allPokemon = await pokeApiService.getRandomPokemon(500); // Balanced: comprehensive coverage without timeouts
+        console.log(`🌐 Puzzle generator initialized with ${this.allPokemon.length} Pokemon from PokeAPI`);
+      }
+      
       this.initialized = true;
-      console.log(`Puzzle generator initialized with ${this.allPokemon.length} Pokemon`);
     } catch (error) {
       console.error('Failed to initialize puzzle generator:', error);
       // Use a smaller fallback for demo

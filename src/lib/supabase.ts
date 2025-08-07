@@ -36,3 +36,168 @@ export async function getCurrentUser() {
   const { data: { session } } = await supabase.auth.getSession();
   return session?.user ?? null;
 }
+
+// Pokemon database types
+export interface SupabasePokemon {
+  id: number;
+  pokedex_number: number;
+  name: string;
+  display_name: string;
+  types: string[];
+  generation: number;
+  region: string;
+  is_legendary: boolean;
+  is_mythical: boolean;
+  evolves_from?: string;
+  evolution_stage: 'basic' | 'first' | 'second' | 'final';
+  sprite_url?: string;
+  height?: number;
+  weight?: number;
+  base_stats?: {
+    hp: number;
+    attack: number;
+    defense: number;
+    special_attack: number;
+    special_defense: number;
+    speed: number;
+  };
+  abilities?: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+// Pokemon database functions
+export async function searchPokemon(query: string, limit: number = 10): Promise<SupabasePokemon[]> {
+  // Try RPC function first
+  const { data: rpcData, error: rpcError } = await supabase
+    .rpc('search_pokemon', { 
+      search_term: query.toLowerCase(), 
+      limit_count: limit 
+    });
+
+  if (!rpcError && rpcData) {
+    return rpcData;
+  }
+
+  // Fallback to direct table query if RPC function doesn't exist
+  console.log('🔄 RPC search failed, using direct table query fallback');
+  const { data, error } = await supabase
+    .from('pokemon')
+    .select(`
+      pokedex_number,
+      name,
+      display_name,
+      types,
+      generation,
+      region,
+      height,
+      weight,
+      base_stats,
+      abilities,
+      is_legendary,
+      is_mythical,
+      sprite_url
+    `)
+    .or(`name.ilike.%${query}%,display_name.ilike.%${query}%`)
+    .order('name')
+    .limit(limit);
+
+  if (error) {
+    console.error('Error searching Pokemon:', error);
+    return [];
+  }
+
+  return data || [];
+}
+
+export async function getPokemonByConstraints(
+  constraints: { [key: string]: any },
+  limit: number = 100
+): Promise<SupabasePokemon[]> {
+  let query = supabase.from('pokemon').select('*');
+  
+  // Apply type constraints
+  if (constraints.types) {
+    query = query.overlaps('types', constraints.types);
+  }
+  
+  // Apply generation constraint
+  if (constraints.generation) {
+    query = query.eq('generation', constraints.generation);
+  }
+  
+  // Apply region constraint
+  if (constraints.region) {
+    query = query.eq('region', constraints.region);
+  }
+  
+  // Apply legendary constraint
+  if (constraints.is_legendary !== undefined) {
+    query = query.eq('is_legendary', constraints.is_legendary);
+  }
+  
+  // Apply mythical constraint
+  if (constraints.is_mythical !== undefined) {
+    query = query.eq('is_mythical', constraints.is_mythical);
+  }
+  
+  // Apply evolution stage constraint
+  if (constraints.evolution_stage) {
+    query = query.eq('evolution_stage', constraints.evolution_stage);
+  }
+  
+  query = query.limit(limit);
+  
+  const { data, error } = await query;
+  
+  if (error) {
+    console.error('Error fetching Pokemon by constraints:', error);
+    return [];
+  }
+  
+  return data || [];
+}
+
+export async function getAllPokemon(limit: number = 1010): Promise<SupabasePokemon[]> {
+  const { data, error } = await supabase
+    .from('pokemon')
+    .select('*')
+    .order('pokedex_number')
+    .limit(limit);
+    
+  if (error) {
+    console.error('Error fetching all Pokemon:', error);
+    return [];
+  }
+  
+  return data || [];
+}
+
+export async function getPokemonById(id: number): Promise<SupabasePokemon | null> {
+  const { data, error } = await supabase
+    .from('pokemon')
+    .select('*')
+    .eq('pokedex_number', id)
+    .single();
+    
+  if (error) {
+    console.error('Error fetching Pokemon by ID:', error);
+    return null;
+  }
+  
+  return data;
+}
+
+// Check if database is populated
+export async function isDatabasePopulated(): Promise<boolean> {
+  const { count, error } = await supabase
+    .from('pokemon')
+    .select('*', { count: 'exact', head: true });
+    
+  if (error) {
+    console.error('Error checking database status:', error);
+    return false;
+  }
+  
+  return (count || 0) > 100; // Consider populated if we have more than 100 Pokemon
+}
