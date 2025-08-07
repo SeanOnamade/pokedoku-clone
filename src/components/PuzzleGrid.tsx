@@ -32,17 +32,42 @@ const mockConstraints = {
 };
 
 const typeColors: Record<string, string> = {
-  Fire: 'bg-fire',
-  Water: 'bg-water', 
-  Grass: 'bg-grass',
-  Steel: 'bg-steel',
-  Ghost: 'bg-ghost',
-  Poison: 'bg-poison',
-  Electric: 'bg-electric',
+  Fire: 'bg-red-500',
+  Water: 'bg-blue-500', 
+  Grass: 'bg-green-500',
+  Steel: 'bg-gray-500',
+  Ghost: 'bg-purple-600',
+  Poison: 'bg-purple-500',
+  Electric: 'bg-yellow-500',
+  Ice: 'bg-cyan-400',
+  Dragon: 'bg-indigo-600',
+  Dark: 'bg-gray-800',
+  Fighting: 'bg-red-600',
+  Ground: 'bg-yellow-600',
+  Flying: 'bg-blue-400',
+  Bug: 'bg-green-400',
+  Rock: 'bg-yellow-700',
+  Psychic: 'bg-pink-500',
+  Fairy: 'bg-pink-300',
+  Normal: 'bg-gray-400',
+  // Regions
   Kanto: 'bg-blue-500',
   Johto: 'bg-purple-500',
   Hoenn: 'bg-green-500',
   Sinnoh: 'bg-red-500',
+  Unova: 'bg-gray-600',
+  Kalos: 'bg-blue-600',
+  Alola: 'bg-orange-500',
+  Galar: 'bg-purple-700',
+  Paldea: 'bg-indigo-500',
+  // Other constraints
+  Basic: 'bg-green-300',
+  Second: 'bg-yellow-400',
+  Final: 'bg-red-400',
+  Legendary: 'bg-yellow-600',
+  Mythical: 'bg-purple-700',
+  'Single Type': 'bg-gray-300',
+  'Two Types': 'bg-gray-600',
 };
 
 export default function PuzzleGrid({ size }: PuzzleGridProps) {
@@ -202,6 +227,11 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
 
   const getHintForCell = async (row: number, col: number): Promise<string> => {
     if (!currentPuzzle) return "No puzzle loaded";
+    
+    // Input validation
+    if (row < 0 || row >= gridDimension || col < 0 || col >= gridDimension) {
+      return "Invalid cell position";
+    }
     
     try {
       const constraints = getConstraintsForCell(row, col);
@@ -431,10 +461,11 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               
               {/* Grid Cells */}
               {row.map((cell, colIndex) => (
-                <div
+                <button
                   key={colIndex}
                   className={`grid-cell mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
                   onClick={() => handleCellClick(rowIndex, colIndex)}
+                  aria-label={cell.pokemon ? `Cell filled with ${cell.pokemon.name}` : 'Empty cell'}
                 >
                   {cell.pokemon ? (
                     <div className="flex flex-col items-center">
@@ -455,7 +486,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                   ) : (
                     <div className="text-slate-400 text-3xl font-light">?</div>
                   )}
-                </div>
+                </button>
               ))}
             </div>
           ))}

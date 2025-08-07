@@ -15,11 +15,18 @@ export default function Home() {
   useEffect(() => {
     const checkAppReady = async () => {
       try {
-        const dbPopulated = await isDatabasePopulated();
+        // Add timeout protection
+        const timeoutPromise = new Promise<boolean>((_, reject) =>
+          setTimeout(() => reject(new Error('Database check timeout')), 10000)
+        );
+        const checkPromise = isDatabasePopulated();
+        
+        const dbPopulated = await Promise.race([checkPromise, timeoutPromise]);
         setDbReady(dbPopulated);
-        setIsAppLoading(false);
       } catch (error) {
         console.error('Failed to check database status:', error);
+        setDbReady(false); // Default to false on error
+      } finally {
         setIsAppLoading(false);
       }
     };

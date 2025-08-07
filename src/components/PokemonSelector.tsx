@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Pokemon } from '@/types';
 import { pokeApiService } from '@/lib/pokeapi';
 import { ConstraintEngine } from '@/lib/constraints';
-import { searchPokemon, isDatabasePopulated, getAllPokemon } from '@/lib/supabase';
+import { searchPokemon, isDatabasePopulated, getAllPokemon, convertSupabasePokemonToPokemon } from '@/lib/supabase';
 import { useDebounceCallback } from '@/hooks/useDebounce';
 import { fuzzySearchService, enhancedPokemonSearch } from '@/lib/fuzzySearch';
 
@@ -40,35 +40,7 @@ export default function PokemonSelector({
         // Load all Pokemon data for fuzzy search
         try {
           const supabasePokemon = await getAllPokemon();
-          const convertedPokemon: Pokemon[] = supabasePokemon.map(sp => ({
-            id: sp.pokedex_number,
-            name: sp.name,
-            types: sp.types,
-            generation: sp.generation,
-            region: sp.region,
-            height: sp.height || 0,
-            weight: sp.weight || 0,
-            stats: sp.base_stats ? {
-              hp: sp.base_stats.hp,
-              attack: sp.base_stats.attack,
-              defense: sp.base_stats.defense,
-              special_attack: sp.base_stats.special_attack,
-              special_defense: sp.base_stats.special_defense,
-              speed: sp.base_stats.speed
-            } : {
-              hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
-            },
-            evolution_chain_id: 0, // Not available in SupabasePokemon
-            evolution_stage: sp.evolution_stage === 'basic' ? 1 : 
-                           sp.evolution_stage === 'first' ? 2 : 
-                           sp.evolution_stage === 'second' ? 3 : 4,
-            abilities: sp.abilities || [],
-            hidden_ability: '', // Not available in SupabasePokemon
-            sprite_url: sp.sprite_url || '',
-            is_legendary: sp.is_legendary,
-            is_mythical: sp.is_mythical,
-            color: 'unknown' // Not available in SupabasePokemon
-          }));
+          const convertedPokemon: Pokemon[] = supabasePokemon.map(convertSupabasePokemonToPokemon);
           setAllPokemon(convertedPokemon);
           console.log(`⚡ Loaded ${convertedPokemon.length} Pokemon for fuzzy search!`);
         } catch (error) {
@@ -79,14 +51,10 @@ export default function PokemonSelector({
     checkDatabase();
   }, []);
 
-  // Clear search when component opens
-  useEffect(() => {
-    setSearchQuery('');
-    setSearchResults([]);
-  }, []);
   const [error, setError] = useState('');
   const [revealedPokemon, setRevealedPokemon] = useState<Set<number>>(new Set()); // Track revealed hints
 
+  // Clear search when component opens/closes - consolidated effect
   useEffect(() => {
     if (isOpen) {
       // Reset state when modal opens - don't auto-load Pokemon
@@ -142,46 +110,23 @@ export default function PokemonSelector({
     setError('');
     
     try {
+      // Add timeout protection for search operations
+      const searchTimeout = new Promise<never>((_, reject) => 
+        setTimeout(() => reject(new Error('Search timeout')), 10000)
+      );
       console.log('🔍 Fuzzy searching for Pokemon:', query);
       
       let results: Pokemon[] = [];
       
       if (useSupabase && allPokemon.length > 0) {
         // Use client-side fuzzy search with Supabase data
-        results = await enhancedPokemonSearch(allPokemon, query, 8);
+        const searchPromise = enhancedPokemonSearch(allPokemon, query, 8);
+        results = await Promise.race([searchPromise, searchTimeout]);
         console.log(`⚡ Fuzzy search found ${results.length} Pokemon instantly!`);
       } else if (useSupabase) {
         // Fallback to Supabase search if fuzzy search data isn't ready
         const supabaseResults = await searchPokemon(query, 8);
-        results = supabaseResults.map(sp => ({
-          id: sp.pokedex_number,
-          name: sp.name,
-          types: sp.types,
-          generation: sp.generation,
-          region: sp.region,
-          height: sp.height || 0,
-          weight: sp.weight || 0,
-          stats: sp.base_stats ? {
-            hp: sp.base_stats.hp,
-            attack: sp.base_stats.attack,
-            defense: sp.base_stats.defense,
-            special_attack: sp.base_stats.special_attack,
-            special_defense: sp.base_stats.special_defense,
-            speed: sp.base_stats.speed
-          } : {
-            hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
-          },
-          evolution_chain_id: 0,
-          evolution_stage: sp.evolution_stage === 'basic' ? 1 : 
-                         sp.evolution_stage === 'first' ? 2 : 
-                         sp.evolution_stage === 'second' ? 3 : 4,
-          abilities: sp.abilities || [],
-          hidden_ability: '',
-          sprite_url: sp.sprite_url || '',
-          color: 'unknown',
-          is_legendary: sp.is_legendary,
-          is_mythical: sp.is_mythical
-        }));
+        results = supabaseResults.map(convertSupabasePokemonToPokemon);
         console.log(`🔄 Supabase fallback found ${results.length} Pokemon`);
       } else {
         // Final fallback to PokeAPI

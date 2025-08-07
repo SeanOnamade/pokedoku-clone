@@ -11,7 +11,7 @@ export function useDebounceCallback<T extends (...args: any[]) => any>(
   delay: number
 ): (...args: Parameters<T>) => void {
   const callbackRef = useRef(callback);
-  const timeoutRef = useRef<NodeJS.Timeout>();
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
   // Keep callback reference up to date
   useEffect(() => {
@@ -23,6 +23,7 @@ export function useDebounceCallback<T extends (...args: any[]) => any>(
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
+        timeoutRef.current = undefined;
       }
     };
   }, []);

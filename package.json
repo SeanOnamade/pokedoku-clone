@@ -1,7 +1,7 @@
 {
   "name": "pokedoku-clone",
   "version": "1.0.0",
-  "type": "module",
+
   "description": "A daily puzzle game combining Pokémon knowledge with grid-based logic puzzles",
   "scripts": {
     "dev": "next dev",
@@ -10,7 +10,11 @@
     "lint": "next lint",
     "lint:fix": "next lint --fix",
     "format": "prettier --write .",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:ci": "jest --ci --coverage --watchAll=false"
   },
   "keywords": [
     "pokemon",
@@ -24,7 +28,6 @@
   "dependencies": {
     "@supabase/auth-ui-react": "^0.4.7",
     "@supabase/auth-ui-shared": "^0.1.8",
-    "@supabase/supabase-js": "^2.54.0",
     "dotenv": "^17.2.1",
     "fuse.js": "^7.1.0",
     "next": "^14.2.31",
@@ -33,15 +36,24 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.54.0",
+    "@testing-library/jest-dom": "^6.6.4",
+    "@testing-library/react": "^16.3.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/jest": "^30.0.0",
     "@types/node": "^24.2.0",
     "@types/react": "^19.1.9",
     "@types/react-dom": "^19.1.7",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.32.0",
     "eslint-config-next": "^15.4.5",
+    "jest": "^30.0.5",
+    "jest-environment-jsdom": "^30.0.5",
+    "msw": "^2.10.4",
     "postcss": "^8.5.6",
     "prettier": "^3.6.2",
     "tailwindcss": "^3.4.17",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "whatwg-fetch": "^3.6.20"
   }
 }

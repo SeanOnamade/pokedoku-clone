@@ -1,5 +1,5 @@
 import { Pokemon, Constraint, Puzzle } from '@/types';
-import { getAllPokemon, getPokemonByConstraints, isDatabasePopulated } from '@/lib/supabase';
+import { getAllPokemon, getPokemonByConstraints, isDatabasePopulated, convertSupabasePokemonToPokemon } from '@/lib/supabase';
 import { ConstraintEngine } from './constraints';
 import { PuzzleValidator } from './puzzleValidator';
 import { pokeApiService } from './pokeapi';
@@ -56,33 +56,7 @@ class PuzzleGeneratorService {
         const supabaseResults = await getAllPokemon(); // Remove limit to get all 1072
         
         // Convert Supabase Pokemon to our Pokemon type
-        this.allPokemon = supabaseResults.map(sp => ({
-          id: sp.pokedex_number,
-          name: sp.name,
-          types: sp.types,
-          generation: sp.generation,
-          region: sp.region,
-          height: sp.height || 0,
-          weight: sp.weight || 0,
-          stats: sp.base_stats ? {
-            hp: sp.base_stats.hp,
-            attack: sp.base_stats.attack,
-            defense: sp.base_stats.defense,
-            special_attack: sp.base_stats.special_attack,
-            special_defense: sp.base_stats.special_defense,
-            speed: sp.base_stats.speed
-          } : {
-            hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
-          },
-          evolution_chain_id: 0,
-          evolution_stage: 1,
-          abilities: sp.abilities || [],
-          hidden_ability: '',
-          sprite_url: sp.sprite_url || '',
-          color: 'unknown',
-          is_legendary: sp.is_legendary,
-          is_mythical: sp.is_mythical
-        }));
+        this.allPokemon = supabaseResults.map(convertSupabasePokemonToPokemon);
         
         console.log(`⚡ Puzzle generator initialized with ${this.allPokemon.length} Pokemon from Supabase!`);
       } else {

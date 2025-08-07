@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { Pokemon } from '@/types';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dummy.supabase.co';
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'dummy-key';
@@ -66,6 +67,39 @@ export interface SupabasePokemon {
   updated_at: string;
 }
 
+// Type conversion utility
+export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
+  return {
+    id: sp.pokedex_number,
+    name: sp.name,
+    types: sp.types,
+    generation: sp.generation,
+    region: sp.region,
+    height: sp.height || 0,
+    weight: sp.weight || 0,
+    stats: sp.base_stats ? {
+      hp: sp.base_stats.hp,
+      attack: sp.base_stats.attack,
+      defense: sp.base_stats.defense,
+      special_attack: sp.base_stats.special_attack,
+      special_defense: sp.base_stats.special_defense,
+      speed: sp.base_stats.speed
+    } : {
+      hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
+    },
+    evolution_chain_id: 0,
+    evolution_stage: sp.evolution_stage === 'basic' ? 1 : 
+                   sp.evolution_stage === 'first' ? 2 : 
+                   sp.evolution_stage === 'second' ? 3 : 4,
+    abilities: sp.abilities || [],
+    hidden_ability: '',
+    sprite_url: sp.sprite_url || '',
+    color: 'unknown',
+    is_legendary: sp.is_legendary,
+    is_mythical: sp.is_mythical
+  };
+}
+
 // Pokemon database functions
 export async function searchPokemon(query: string, limit: number = 10): Promise<SupabasePokemon[]> {
   // Try RPC function first
@@ -84,6 +118,7 @@ export async function searchPokemon(query: string, limit: number = 10): Promise<
   const { data, error } = await supabase
     .from('pokemon')
     .select(`
+      id,
       pokedex_number,
       name,
       display_name,
@@ -96,7 +131,11 @@ export async function searchPokemon(query: string, limit: number = 10): Promise<
       abilities,
       is_legendary,
       is_mythical,
-      sprite_url
+      sprite_url,
+      evolves_from,
+      evolution_stage,
+      created_at,
+      updated_at
     `)
     .or(`name.ilike.%${query}%,display_name.ilike.%${query}%`)
     .order('name')

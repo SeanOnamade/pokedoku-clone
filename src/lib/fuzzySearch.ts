@@ -42,7 +42,7 @@ export class FuzzySearchService {
    * @returns Array of matching Pokemon
    */
   public search(query: string, maxResults: number = 8): Pokemon[] {
-    if (!this.fuse || !query.trim()) {
+    if (!this.fuse || !query.trim() || maxResults <= 0) {
       return [];
     }
 
@@ -50,8 +50,9 @@ export class FuzzySearchService {
     
     // Extract Pokemon objects and limit results
     return results
-      .slice(0, maxResults)
-      .map(result => result.item);
+      .slice(0, Math.max(1, maxResults)) // Ensure at least 1 result if available
+      .map(result => result.item)
+      .filter(pokemon => pokemon != null); // Defensive filter
   }
 
   /**
