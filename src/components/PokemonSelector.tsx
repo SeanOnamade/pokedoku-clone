@@ -278,8 +278,8 @@ export default function PokemonSelector({
     const constraintObjects = constraints.map(c => ConstraintEngine.stringToConstraint(c));
     const isValid = ConstraintEngine.validateMultipleConstraints(pokemon, constraintObjects);
     
-    // Debug logging for specific problematic cases
-    if (!isValid) {
+    // Debug logging for specific problematic cases (only in development)
+    if (!isValid && process.env.NODE_ENV === 'development' && window.localStorage.getItem('debug-pokemon-constraints')) {
       console.log(`[PokemonSelector] ❌ ${pokemon.name} doesn't match:`, {
         pokemonData: { types: pokemon.types, generation: pokemon.generation, region: pokemon.region },
         constraints: constraints,

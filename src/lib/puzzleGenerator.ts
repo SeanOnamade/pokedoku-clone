@@ -137,7 +137,7 @@ class PuzzleGeneratorService {
 
         // Quick validation - check if each cell has at least one valid Pokemon
         const isValid = await this.quickValidatePuzzle(puzzle);
-        console.log(`Attempt ${attempts} validation result:`, isValid, 'for constraints:', puzzle.constraints);
+        // console.log(`Attempt ${attempts} validation result:`, isValid, 'for constraints:', puzzle.constraints);
         if (isValid) {
           console.log(`Generated valid puzzle in ${attempts} attempts`);
           return puzzle;
@@ -194,9 +194,9 @@ class PuzzleGeneratorService {
           console.log('Row constraint parsed:', rowConstraint);
           console.log('Col constraint parsed:', colConstraint);
           return false;
-        } else {
-          console.log(`✅ Cell [${row},${col}]: ${validPokemon.length} valid Pokemon for "${rowConstraintStr}" + "${colConstraintStr}"`);
         }
+        // Success case - only log when debugging
+        // console.log(`✅ Cell [${row},${col}]: ${validPokemon.length} valid Pokemon for "${rowConstraintStr}" + "${colConstraintStr}"`);
       }
     }
 
@@ -293,7 +293,7 @@ class PuzzleGeneratorService {
       // Check for conflicts
       if (this.hasConflictingConstraints(rows, columns)) {
         attempts++;
-        console.log(`Attempt ${attempts}: Conflict detected, retrying...`);
+        // console.log(`Attempt ${attempts}: Conflict detected, retrying...`);
         continue;
       }
       
@@ -318,7 +318,7 @@ class PuzzleGeneratorService {
     const colGenerations = columns.filter(c => c.startsWith('Gen '));
     
     if (rowGenerations.length > 0 && colGenerations.length > 0) {
-      console.log('❌ Conflict: Generations in both rows and columns');
+      // console.log('❌ Conflict: Generations in both rows and columns');
       return true;
     }
     
@@ -328,17 +328,17 @@ class PuzzleGeneratorService {
     
     if ((rowRegions.length > 0 && colGenerations.length > 0) || 
         (rowGenerations.length > 0 && colRegions.length > 0)) {
-      console.log('❌ Conflict: Regions vs Generations (redundant)');
+      // console.log('❌ Conflict: Regions vs Generations (redundant)');
       return true;
     }
     
     // 3. Region conflicts: Can't have regions in both rows AND columns  
     if (rowRegions.length > 0 && colRegions.length > 0) {
-      console.log('❌ Conflict: Regions in both rows and columns');
+      // console.log('❌ Conflict: Regions in both rows and columns');
       return true;
     }
     
-    console.log('✅ No conflicts detected');
+    // console.log('✅ No conflicts detected');
     return false;
   }
 

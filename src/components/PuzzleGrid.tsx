@@ -74,7 +74,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
         );
         
         const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
-          console.log('Puzzle generation attempt:', attempt);
+          // console.log('Puzzle generation attempt:', attempt);
           setGenerationAttempts(attempt);
         });
         const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
@@ -368,7 +368,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                     );
                     
                     const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
-                      console.log('New puzzle generation attempt:', attempt);
+                      // console.log('New puzzle generation attempt:', attempt);
                       setGenerationAttempts(attempt);
                     });
                     const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
@@ -510,7 +510,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                 );
                 
                 const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
-                  console.log('Play again puzzle generation attempt:', attempt);
+                  // console.log('Play again puzzle generation attempt:', attempt);
                   setGenerationAttempts(attempt);
                 });
                 const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
