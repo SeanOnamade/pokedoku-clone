@@ -246,33 +246,152 @@ class PokeAPIService {
 
   async searchPokemon(query: string, limit: number = 20): Promise<Pokemon[]> {
     try {
-      // Skip Supabase search if not configured
-      if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-        return [];
+      // Try Supabase search first if configured
+      if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
+        const { data: cachedResults, error } = await supabase
+          .from('pokemon_cache')
+          .select('*')
+          .ilike('name', `%${query}%`)
+          .limit(limit);
+
+        if (!error && cachedResults && cachedResults.length > 0) {
+          return cachedResults;
+        }
       }
 
-      // First try to search in cache
-      const { data: cachedResults, error } = await supabase
-        .from('pokemon_cache')
-        .select('*')
-        .ilike('name', `%${query}%`)
-        .limit(limit);
+      // Fallback: Try direct PokeAPI search with fuzzy matching
+      const fallbackResults: Pokemon[] = [];
+      const commonPokemonNames = [
+        // Gen 1
+        'bulbasaur', 'ivysaur', 'venusaur', 'charmander', 'charmeleon', 'charizard',
+        'squirtle', 'wartortle', 'blastoise', 'pikachu', 'raichu', 'mewtwo', 'mew',
+        'psyduck', 'golduck', 'alakazam', 'machamp', 'gengar', 'onix', 'hitmonlee',
+        'hitmonchan', 'lapras', 'eevee', 'vaporeon', 'jolteon', 'flareon', 'articuno', 'zapdos', 'moltres',
+        // Gen 2  
+        'chikorita', 'bayleef', 'meganium', 'cyndaquil', 'quilava', 'typhlosion',
+        'totodile', 'croconaw', 'feraligatr', 'lugia', 'ho-oh', 'celebi',
+        'umbreon', 'espeon', 'skarmory', 'houndoom', 'tyranitar',
+        // Gen 3
+        'treecko', 'grovyle', 'sceptile', 'torchic', 'combusken', 'blaziken',
+        'mudkip', 'marshtomp', 'swampert', 'rayquaza', 'kyogre', 'groudon',
+        'gardevoir', 'aggron', 'metagross', 'salamence',
+        // Gen 4
+        'turtwig', 'grotle', 'torterra', 'chimchar', 'monferno', 'infernape',
+        'piplup', 'prinplup', 'empoleon', 'dialga', 'palkia', 'giratina',
+        'garchomp', 'lucario', 'leafeon', 'glaceon', 'rotom', 'darkrai', 'arceus',
+        // Gen 5+
+        'victini', 'snivy', 'tepig', 'oshawott', 'reshiram', 'zekrom', 'kyurem',
+        'chespin', 'fennekin', 'froakie', 'xerneas', 'yveltal', 'zygarde',
+        'rowlet', 'litten', 'popplio', 'solgaleo', 'lunala', 'necrozma',
+        'grookey', 'scorbunny', 'sobble', 'zacian', 'zamazenta', 'eternatus',
+        'sprigatito', 'fuecoco', 'quaxly', 'koraidon', 'miraidon',
+        // Other popular + alternate forms
+        'duraludon', 'sneasler', 'sneasel', 'slowpoke', 'slowbro', 'slowking',
+        'samurott', 'samurott-hisui', 'decidueye', 'decidueye-hisui', 
+        'typhlosion', 'typhlosion-hisui', 'goodra', 'goodra-hisui',
+        'zoroark', 'zoroark-hisui', 'braviary', 'braviary-hisui',
+        'exeggutor', 'exeggutor-alola', 'raichu', 'raichu-alola',
+        'ninetales', 'ninetales-alola', 'sandslash', 'sandslash-alola',
+        'vulpix', 'vulpix-alola', 'diglett', 'diglett-alola'
+      ];
 
-      if (error) {
-        console.warn('Supabase search failed:', error.message);
-        return [];
+      // Use fuzzy matching for Pokemon names
+      const matchingNames = commonPokemonNames.filter(name => {
+        const nameLower = name.toLowerCase();
+        const queryLower = query.toLowerCase();
+        
+        // Exact match or substring match
+        if (nameLower.includes(queryLower) || queryLower.includes(nameLower)) {
+          return true;
+        }
+        
+        // Fuzzy matching using Levenshtein distance
+        const distance = this.levenshteinDistance(queryLower, nameLower);
+        const maxLength = Math.max(queryLower.length, nameLower.length);
+        const similarity = (maxLength - distance) / maxLength;
+        return similarity >= 0.7; // 70% similarity threshold
+      });
+
+      // Prioritize base forms and their variants
+      const prioritizedNames = this.prioritizeAlternateForms(matchingNames, query);
+      
+      // Try to fetch up to 5 matching Pokemon (to show alternate forms)
+      const seenIds = new Set<number>();
+      for (const name of prioritizedNames.slice(0, 8)) { // Check more to account for duplicates
+        try {
+          const pokemon = await this.fetchPokemon(name);
+          // Avoid duplicates by checking Pokemon ID
+          if (!seenIds.has(pokemon.id)) {
+            fallbackResults.push(pokemon);
+            seenIds.add(pokemon.id);
+            // Limit to 5 unique Pokemon
+            if (fallbackResults.length >= 5) break;
+          }
+        } catch (error) {
+          console.log(`Failed to fetch ${name}:`, error);
+        }
       }
 
-      if (cachedResults && cachedResults.length > 0) {
-        return cachedResults;
-      }
-
-      // If no cached results, return empty array
-      return [];
+      return fallbackResults;
     } catch (error) {
       console.error('Error searching Pokemon:', error);
       return [];
     }
+  }
+
+  private prioritizeAlternateForms(matchingNames: string[], query: string): string[] {
+    const queryLower = query.toLowerCase();
+    const baseForm = queryLower.replace(/[-\s](hisui|hisuian|galar|galarian|alola|alolan|paldea|paldean)$/i, '');
+    
+    // Group by base name to show all forms
+    const groups: { [key: string]: string[] } = {};
+    
+    matchingNames.forEach(name => {
+      const baseName = name.replace(/[-\s](hisui|hisuian|galar|galarian|alola|alolan|paldea|paldean)$/i, '');
+      if (!groups[baseName]) {
+        groups[baseName] = [];
+      }
+      groups[baseName].push(name);
+    });
+    
+    // Prioritize the searched base form's group
+    let result: string[] = [];
+    if (groups[baseForm]) {
+      result = [...groups[baseForm]];
+      delete groups[baseForm];
+    }
+    
+    // Add other groups
+    Object.values(groups).forEach(group => {
+      result.push(...group);
+    });
+    
+    return result;
+  }
+
+  private levenshteinDistance(str1: string, str2: string): number {
+    const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
+    
+    for (let i = 0; i <= str1.length; i += 1) {
+      matrix[0][i] = i;
+    }
+    
+    for (let j = 0; j <= str2.length; j += 1) {
+      matrix[j][0] = j;
+    }
+    
+    for (let j = 1; j <= str2.length; j += 1) {
+      for (let i = 1; i <= str1.length; i += 1) {
+        const indicator = str1[i - 1] === str2[j - 1] ? 0 : 1;
+        matrix[j][i] = Math.min(
+          matrix[j][i - 1] + 1, // deletion
+          matrix[j - 1][i] + 1, // insertion
+          matrix[j - 1][i - 1] + indicator, // substitution
+        );
+      }
+    }
+    
+    return matrix[str2.length][str1.length];
   }
 
   async getRandomPokemon(count: number = 1): Promise<Pokemon[]> {

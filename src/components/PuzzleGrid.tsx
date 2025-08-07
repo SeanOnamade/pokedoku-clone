@@ -66,6 +66,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   useEffect(() => {
     const generatePuzzle = async () => {
       setPuzzleLoading(true);
+      setGenerationAttempts(0); // Reset attempts at start of generation
       try {
         // Add timeout to prevent hanging (increased for more complex puzzles)
         const timeoutPromise = new Promise<never>((_, reject) => 
@@ -119,7 +120,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     setHintsUsed(0);
     setShowHint(null);
     setHintMode(false);
-    setGenerationAttempts(0); // Reset attempt counter
+    // Don't reset generation attempts here - keep them visible until new generation starts
   }, [currentPuzzle, gridDimension]);
 
   // Timer effect

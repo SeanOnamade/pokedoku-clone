@@ -23,6 +23,12 @@ export default function PokemonSelector({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Pokemon[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Clear search when component opens
+  useEffect(() => {
+    setSearchQuery('');
+    setSearchResults([]);
+  }, []);
   const [error, setError] = useState('');
   const [revealedPokemon, setRevealedPokemon] = useState<Set<number>>(new Set()); // Track revealed hints
 
@@ -79,33 +85,137 @@ export default function PokemonSelector({
     setError('');
     
     try {
-      const results = await pokeApiService.searchPokemon(searchQuery);
+      // Enhanced search with multiple strategies
+      const query = searchQuery.toLowerCase().trim();
+      let results = await pokeApiService.searchPokemon(query);
+      
+      // If no results, try fuzzy search variants
       if (results.length === 0) {
-        // If no cached results, try to fetch by name/id
+        const searchVariants = generateSearchVariants(query);
+        
+        for (const variant of searchVariants) {
+          results = await pokeApiService.searchPokemon(variant);
+          if (results.length > 0) {
+            console.log(`Found results with variant: "${variant}"`);
+            break;
+          }
+        }
+      }
+      
+      // If still no results, try direct API fetch
+      if (results.length === 0) {
         try {
-          const pokemonInput = isNaN(Number(searchQuery)) ? searchQuery.toLowerCase() : Number(searchQuery);
+          const pokemonInput = isNaN(Number(query)) ? query : Number(query);
           const pokemon = await pokeApiService.fetchPokemon(pokemonInput);
           setSearchResults([pokemon]);
-        } catch {
-          setSearchResults([]);
-          setError('No Pokemon found');
+          return;
+        } catch (fetchError) {
+          console.log('Direct fetch failed:', fetchError);
         }
+      }
+      
+      if (results.length === 0) {
+        setSearchResults([]);
+        setError(`No Pokemon found for "${searchQuery}". Try checking spelling or use partial names.`);
       } else {
-        setSearchResults(results);
+        // Limit results to top 8 for performance
+        setSearchResults(results.slice(0, 8));
+        if (results.length > 8) {
+          console.log(`Showing top 8 of ${results.length} results for "${searchQuery}"`);
+        }
       }
     } catch (err) {
       console.error('Search error:', err);
-      setError('Search failed');
       setSearchResults([]);
+      setError('Search failed');
     } finally {
       setLoading(false);
     }
+  };
+
+  const generateSearchVariants = (query: string): string[] => {
+    const variants: string[] = [];
+    
+    // Original query
+    variants.push(query);
+    
+    // Remove common prefixes/suffixes for regional forms
+    const regionalPrefixes = ['galarian', 'alolan', 'hisuian', 'paldean', 'galar', 'alola', 'hisui', 'paldea'];
+    const baseName = regionalPrefixes.reduce((name, prefix) => {
+      return name.replace(new RegExp(`^${prefix}\\s*`, 'i'), '').replace(new RegExp(`\\s*${prefix}$`, 'i'), '');
+    }, query);
+    
+    if (baseName !== query) {
+      variants.push(baseName);
+    }
+    
+    // Add regional variants if searching for base Pokemon
+    if (!regionalPrefixes.some(prefix => query.includes(prefix))) {
+      regionalPrefixes.forEach(prefix => {
+        variants.push(`${prefix} ${query}`);
+        variants.push(`${query} ${prefix}`);
+        variants.push(`${query}-${prefix}`); // Handle forms like "samurott-hisui"
+      });
+    }
+    
+    // Use fuzzy matching for common Pokemon names
+    const commonPokemonNames = [
+      'bulbasaur', 'charmander', 'squirtle', 'pikachu', 'mewtwo', 'mew',
+      'chikorita', 'cyndaquil', 'totodile', 'lugia', 'ho-oh', 'celebi',
+      'treecko', 'torchic', 'mudkip', 'rayquaza', 'kyogre', 'groudon',
+      'turtwig', 'chimchar', 'piplup', 'dialga', 'palkia', 'giratina',
+      'victini', 'snivy', 'tepig', 'oshawott', 'reshiram', 'zekrom',
+      'chespin', 'fennekin', 'froakie', 'xerneas', 'yveltal', 'zygarde',
+      'rowlet', 'litten', 'popplio', 'solgaleo', 'lunala', 'necrozma',
+      'grookey', 'scorbunny', 'sobble', 'zacian', 'zamazenta', 'eternatus',
+      'sprigatito', 'fuecoco', 'quaxly', 'koraidon', 'miraidon',
+      'zapdos', 'articuno', 'moltres', 'duraludon', 'sneasler', 'sneasel', 'giratina'
+    ];
+    
+    // Find similar names using fuzzy matching
+    const fuzzyMatches = commonPokemonNames.filter(name => {
+      const distance = levenshteinDistance(query.toLowerCase(), name.toLowerCase());
+      const maxLength = Math.max(query.length, name.length);
+      const similarity = (maxLength - distance) / maxLength;
+      return similarity >= 0.6; // 60% similarity threshold
+    });
+    
+    variants.push(...fuzzyMatches);
+    
+    // Remove duplicates and return
+    return Array.from(new Set(variants));
+  };
+
+  const levenshteinDistance = (str1: string, str2: string): number => {
+    const matrix = Array(str2.length + 1).fill(null).map(() => Array(str1.length + 1).fill(null));
+    
+    for (let i = 0; i <= str1.length; i += 1) {
+      matrix[0][i] = i;
+    }
+    
+    for (let j = 0; j <= str2.length; j += 1) {
+      matrix[j][0] = j;
+    }
+    
+    for (let j = 1; j <= str2.length; j += 1) {
+      for (let i = 1; i <= str1.length; i += 1) {
+        const indicator = str1[i - 1] === str2[j - 1] ? 0 : 1;
+        matrix[j][i] = Math.min(
+          matrix[j][i - 1] + 1, // deletion
+          matrix[j - 1][i] + 1, // insertion
+          matrix[j - 1][i - 1] + indicator, // substitution
+        );
+      }
+    }
+    
+    return matrix[str2.length][str1.length];
   };
 
   const handlePokemonSelect = (pokemon: Pokemon) => {
     onSelect(pokemon);
     onClose();
     setSearchQuery('');
+    setSearchResults([]); // Clear results when closing
   };
 
   const checkConstraints = (pokemon: Pokemon): boolean => {
