@@ -53,17 +53,11 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 })
 
-// Mock timer functions for Jest environment
-global.setTimeout = global.setTimeout || setTimeout
-global.clearTimeout = global.clearTimeout || clearTimeout
-global.setInterval = global.setInterval || setInterval
-global.clearInterval = global.clearInterval || clearInterval
-
-// Ensure timers are available in jsdom environment
-if (typeof global.clearTimeout === 'undefined') {
-  global.clearTimeout = jest.fn()
-  global.setTimeout = jest.fn(() => 1)
-}
+// Ensure timer functions are available in the global scope for tests
+global.clearTimeout = clearTimeout
+global.setTimeout = setTimeout
+global.clearInterval = clearInterval
+global.setInterval = setInterval
 
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {

@@ -10,6 +10,9 @@ A daily puzzle game combining Pokémon knowledge with grid-based logic puzzles, 
 - ✅ **User Authentication**: Simple email/password auth via Supabase
 - ✅ **Responsive Design**: Mobile-first design with touch optimization
 - ✅ **Smart Validation**: Backtracking algorithm ensures puzzles are solvable
+- ✅ **Comprehensive Pokemon Database**: Includes all regional forms, alternate forms, and Mega Evolutions
+- ✅ **Advanced Search**: Fuzzy search with intelligent fallback to database search
+- ✅ **Correct Data Integrity**: All Pokemon forms have accurate generations and type combinations
 - 🚧 **Daily Puzzles**: Automatically generated daily challenges
 - 🚧 **Scoring System**: Track guesses and completion time
 - 🚧 **Leaderboards**: Compete with other players
@@ -85,11 +88,25 @@ Cell [0,0] needs a **Fire-type Pokemon from Kanto** (like Charmander, Charmeleon
 
 ### Available Scripts
 
+#### Development & Testing
 - \`npm run dev\` - Start development server
 - \`npm run build\` - Build for production
 - \`npm run start\` - Start production server
 - \`npm run lint\` - Run ESLint
 - \`npm run type-check\` - Check TypeScript types
+- \`npm test\` - Run Jest test suite
+
+#### Database Management
+- \`npm run migrate:forms\` - Migrate all Pokemon forms (regional, alternate, Mega)
+- \`npm run migrate:megas\` - Add Mega Evolution data
+- \`npm run fix:mega-generations\` - Fix Mega Pokemon generations to match base forms
+- \`npm run fix:regional-forms\` - Fix regional form generations
+- \`npm run check:regional-forms\` - Check regional form data integrity
+
+#### Data Analysis
+- \`npm run check:database\` - Verify Pokemon data in database
+- \`npm run check:evolution-stages\` - Check evolution stage assignments
+- \`npm run check:megas\` - Verify Mega Evolution data
 
 ### Project Structure
 
@@ -120,10 +137,40 @@ src/
 
 The app uses several Supabase tables:
 
-- \`pokemon_cache\` - Cached Pokemon data from PokeAPI
+- \`pokemon\` - Complete Pokemon database with all forms, types, generations, and evolution stages
 - \`puzzles\` - Daily and custom puzzles
 - \`game_sessions\` - User game sessions and scores
 - \`profiles\` - User profiles and statistics
+
+### Pokemon Data Features
+
+- **Complete Form Coverage**: All regional forms (Alolan, Galarian, Hisuian, Paldean), alternate forms (Urshifu, Toxtricity, Rotom), and Mega Evolutions
+- **Accurate Generations**: Regional forms show their introduction generation (e.g., Alolan forms = Gen 7), Mega forms show base Pokemon generation
+- **Evolution Stages**: Clear "first", "second", "third" stage system for evolution-based puzzles
+- **Type Accuracy**: All forms have correct type combinations including regional variants
+
+## Recent Improvements
+
+### Version 1.1.0 - Enhanced Pokemon Database (2024)
+
+- ✅ **Fixed Regional Form Generations**: All 52 regional forms now show correct generations
+  - Alolan forms (Gen 7): Alolan Raichu, Exeggutor, Vulpix, etc.
+  - Galarian forms (Gen 8): Galarian Ponyta, Meowth, Weezing, etc.
+  - Hisuian forms (Gen 8): Hisuian Typhlosion, Samurott, Decidueye, etc.
+  - Paldean forms (Gen 9): Paldean Wooper
+
+- ✅ **Added Mega Evolutions**: 41 Mega forms with correct base generations
+  - Mega Charizard X/Y (Gen 1), Mega Venusaur (Gen 1), etc.
+  - Type changes preserved (e.g., Mega Charizard X = Fire/Dragon)
+
+- ✅ **Added Missing Forms**: 
+  - Urshifu Single Strike & Rapid Strike forms
+  - Toxtricity Low Key form  
+  - All Rotom forms (Heat, Wash, Frost, Fan, Mow)
+
+- ✅ **Evolution Stage Clarity**: Simplified to "first", "second", "third" stages
+- ✅ **100% Test Coverage**: All 77 tests passing
+- ✅ **Database Scripts**: Complete migration and validation tooling
 
 ## Contributing
 

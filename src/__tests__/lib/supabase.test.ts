@@ -1,5 +1,5 @@
 import { convertSupabasePokemonToPokemon } from '@/lib/supabase'
-import { mockSupabasePokemon } from '../utils/mock-data'
+import { mockSupabasePokemon } from '../../test-utils/mock-data'
 
 // Mock Supabase client
 jest.mock('@supabase/supabase-js', () => ({

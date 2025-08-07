@@ -1,7 +1,7 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '../utils/test-utils'
+import { render, screen, fireEvent, waitFor } from '../../test-utils/test-utils'
 import PokemonSelector from '@/components/PokemonSelector'
-import { mockPokemonList } from '../utils/mock-data'
+import { mockPokemonList } from '../../test-utils/mock-data'
 
 // Mock the fuzzy search
 jest.mock('@/lib/fuzzySearch', () => ({

@@ -1,5 +1,5 @@
 import { FuzzySearchService, enhancedPokemonSearch } from '@/lib/fuzzySearch'
-import { mockPokemonList, mockPikachu, mockCharizard } from '../utils/mock-data'
+import { mockPokemonList, mockPikachu, mockCharizard } from '../../test-utils/mock-data'
 
 describe('FuzzySearchService', () => {
   let fuzzySearchService: FuzzySearchService

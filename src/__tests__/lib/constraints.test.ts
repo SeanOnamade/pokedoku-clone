@@ -1,5 +1,5 @@
 import { ConstraintEngine } from '@/lib/constraints'
-import { mockPikachu, mockCharizard, mockMewtwo } from '../utils/mock-data'
+import { mockPikachu, mockCharizard, mockMewtwo } from '../../test-utils/mock-data'
 
 describe('ConstraintEngine', () => {
   describe('stringToConstraint', () => {

@@ -21,7 +21,7 @@ export function useDebounceCallback<T extends (...args: any[]) => any>(
   // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
-      if (timeoutRef.current) {
+      if (timeoutRef.current && typeof clearTimeout !== 'undefined') {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = undefined;
       }
@@ -30,14 +30,16 @@ export function useDebounceCallback<T extends (...args: any[]) => any>(
 
   return useCallback((...args: Parameters<T>) => {
     // Clear existing timeout
-    if (timeoutRef.current) {
+    if (timeoutRef.current && typeof clearTimeout !== 'undefined') {
       clearTimeout(timeoutRef.current);
     }
 
     // Set new timeout
-    timeoutRef.current = setTimeout(() => {
-      callbackRef.current(...args);
-    }, delay);
+    if (typeof setTimeout !== 'undefined') {
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, delay);
+    }
   }, [delay]);
 }
 
@@ -51,11 +53,17 @@ export function useDebounceValue<T>(value: T, delay: number): T {
   const [debouncedValue, setDebouncedValue] = useState<T>(value);
 
   useEffect(() => {
+    if (typeof setTimeout === 'undefined') return;
+    
     const timeoutId = setTimeout(() => {
       setDebouncedValue(value);
     }, delay);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      if (typeof clearTimeout !== 'undefined') {
+        clearTimeout(timeoutId);
+      }
+    };
   }, [value, delay]);
 
   return debouncedValue;

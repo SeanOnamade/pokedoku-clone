@@ -1,5 +1,5 @@
 import { enhancedPokemonSearch } from '@/lib/fuzzySearch'
-import { mockPokemonList } from '../utils/mock-data'
+import { mockPokemonList } from '../../test-utils/mock-data'
 
 // Create a larger dataset for performance testing
 const createLargePokemonDataset = (size: number) => {

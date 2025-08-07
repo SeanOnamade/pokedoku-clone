@@ -14,7 +14,16 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:ci": "jest --ci --coverage --watchAll=false"
+    "test:ci": "jest --ci --coverage --watchAll=false",
+    "migrate:forms": "node scripts/migrate-all-forms.mjs",
+    "fix:generations": "node scripts/fix-regional-generations.mjs",
+    "fix:evolution-stages": "node scripts/fix-key-evolution-stages.mjs",
+    "fix:alolan-raichu": "node scripts/fix-alolan-raichu-direct.mjs",
+    "migrate:megas": "node scripts/migrate-mega-evolutions.mjs",
+    "fix:raichu-service": "node scripts/fix-alolan-raichu-service-role.mjs",
+    "fix:mega-generations": "node scripts/fix-mega-generations.mjs",
+    "check:regional-forms": "node scripts/check-all-regional-forms.mjs",
+    "fix:regional-forms": "node scripts/fix-all-regional-forms.mjs"
   },
   "keywords": [
     "pokemon",

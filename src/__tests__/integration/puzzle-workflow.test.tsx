@@ -1,7 +1,7 @@
 import React from 'react'
-import { render, screen, fireEvent, waitFor } from '../utils/test-utils'
+import { render, screen, fireEvent, waitFor } from '../../test-utils/test-utils'
 import PuzzleGrid from '@/components/PuzzleGrid'
-import { mockPikachu, mockCharizard, mockGeneratedPuzzle } from '../utils/mock-data'
+import { mockPikachu, mockCharizard, mockGeneratedPuzzle } from '../../test-utils/mock-data'
 
 // Mock all dependencies
 jest.mock('@/lib/puzzleGenerator', () => ({
