@@ -134,9 +134,23 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     return () => clearInterval(timer);
   }, [isCompleted]);
 
+  // Reset hint mode when selector closes
+  useEffect(() => {
+    if (!showPokemonSelector) {
+      setHintMode(false);
+    }
+  }, [showPokemonSelector]);
+
   const handleCellClick = (row: number, col: number) => {
     if (isCompleted) return; // Prevent interaction after completion
     
+    // If hint mode is active, get hint for this cell immediately
+    if (hintMode) {
+      handleHint(row, col); // This will handle clearing hint mode
+      return; // Don't update selection state in hint mode
+    }
+    
+    // Normal mode: update selection and open Pokemon selector
     setSelectedCell([row, col]);
     // Update grid selection state
     setGrid(prevGrid => 
@@ -148,14 +162,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
       )
     );
     
-    // If hint mode is active, get hint for this cell
-    if (hintMode) {
-      handleHint(row, col);
-      setHintMode(false); // Exit hint mode
-    } else {
-      // Normal mode: open Pokemon selector
-      setShowPokemonSelector(true);
-    }
+    setShowPokemonSelector(true);
   };
 
   const handlePokemonSelect = (pokemon: Pokemon) => {
@@ -198,28 +205,19 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     
     try {
       const constraints = getConstraintsForCell(row, col);
-      console.log('Getting hint for constraints:', constraints);
-      
       const constraintObjects = constraints.map(c => ConstraintEngine.stringToConstraint(c));
-      console.log('Parsed constraint objects:', constraintObjects);
       
-      // Get a moderate sample of random Pokemon for hints without blocking
-      const randomPokemon = await pokeApiService.getRandomPokemon(100);
-      console.log('Checking', randomPokemon.length, 'Pokemon for hints');
+      // Check ALL Pokemon for accurate count, but sample for display
+      const allPokemon = puzzleGenerator.getAllPokemon(); // Use the same data that's already loaded
       
-      const validPokemon = randomPokemon.filter(p => {
-        const isValid = ConstraintEngine.validateMultipleConstraints(p, constraintObjects);
-        if (isValid) {
-          console.log('Found valid hint Pokemon:', p.name, p.types, 'Gen', p.generation);
-        }
-        return isValid;
-      });
+      // First, get accurate count by checking ALL Pokemon
+      const allValidPokemon = allPokemon.filter(p => 
+        ConstraintEngine.validateMultipleConstraints(p, constraintObjects)
+      );
       
-      console.log('Valid Pokemon for hint:', validPokemon.length);
-      
-      if (validPokemon.length > 0) {
-        const randomValid = validPokemon[Math.floor(Math.random() * validPokemon.length)];
-        return `💡 Try: ${randomValid.name.charAt(0).toUpperCase() + randomValid.name.slice(1)} (${randomValid.types.join('/')}) • ${validPokemon.length} valid options`;
+      if (allValidPokemon.length > 0) {
+        const randomValid = allValidPokemon[Math.floor(Math.random() * allValidPokemon.length)];
+        return `💡 Try: ${randomValid.name.charAt(0).toUpperCase() + randomValid.name.slice(1)} (${randomValid.types.join('/')}) • ${allValidPokemon.length} valid options`;
       }
       
       return `No valid Pokémon found for ${constraints.join(' + ')}`;
@@ -230,23 +228,24 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   };
 
   const handleHint = async (cellRow?: number, cellCol?: number) => {
-    // If no coordinates provided, check if a cell is selected
-    let row = cellRow;
-    let col = cellCol;
-    
-    if (row === undefined || col === undefined) {
-      if (!selectedCell) {
-        setShowHint("Click the hint button, then select a cell!");
-        setHintMode(true); // Enter hint mode
-        setTimeout(() => setShowHint(null), 3000);
-        return;
-      }
-      [row, col] = selectedCell;
+    // If no coordinates provided, activate hint mode
+    if (cellRow === undefined || cellCol === undefined) {
+      // Clear any existing hint and enter hint mode
+      setShowHint(null);
+      setHintMode(true);
+      setShowHint("💡 Click a cell to get a hint!");
+      setTimeout(() => {
+        if (hintMode) { // Only clear if still in hint mode
+          setShowHint(null);
+        }
+      }, 3000);
+      return;
     }
     
-    setShowHint("Getting hint...");
+    // We have coordinates, so provide the hint
+    setShowHint("🔍 Getting hint...");
     try {
-      const hint = await getHintForCell(row, col);
+      const hint = await getHintForCell(cellRow, cellCol);
       setShowHint(hint);
       setHintsUsed(prev => prev + 1);
       
@@ -254,8 +253,11 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
       setTimeout(() => setShowHint(null), 8000);
     } catch (error) {
       console.error('Hint error:', error);
-      setShowHint("Error getting hint");
+      setShowHint("❌ Error getting hint");
       setTimeout(() => setShowHint(null), 3000);
+    } finally {
+      // Always exit hint mode after getting a hint
+      setHintMode(false);
     }
   };
 
@@ -461,9 +463,9 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
       </div>
 
       {/* Pokemon Selector Modal */}
-      {showPokemonSelector && selectedCell && (
+      {showPokemonSelector && selectedCell && !hintMode && (
         <PokemonSelector
-          isOpen={showPokemonSelector}
+          isOpen={showPokemonSelector && !hintMode}
           onClose={() => {
             setShowPokemonSelector(false);
             setSelectedCell(null);

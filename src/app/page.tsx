@@ -1,18 +1,59 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import PuzzleGrid from '@/components/PuzzleGrid';
 import Header from '@/components/Header';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { isDatabasePopulated } from '@/lib/supabase';
 
 export default function Home() {
   const [gridSize, setGridSize] = useState<'2x2' | '3x3' | '4x4'>('3x3');
+  const [isAppLoading, setIsAppLoading] = useState(true);
+  const [dbReady, setDbReady] = useState(false);
+
+  // Check database status on app load
+  useEffect(() => {
+    const checkAppReady = async () => {
+      try {
+        const dbPopulated = await isDatabasePopulated();
+        setDbReady(dbPopulated);
+        setIsAppLoading(false);
+      } catch (error) {
+        console.error('Failed to check database status:', error);
+        setIsAppLoading(false);
+      }
+    };
+
+    checkAppReady();
+  }, []);
+
+  // Show loading screen while checking database
+  if (isAppLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <h3 className="text-xl font-bold text-slate-800 mb-2">Loading Pokédoku...</h3>
+          <p className="text-slate-600">Initializing puzzle database</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
       <Header />
       <main className="px-4 py-8">
         <div className="max-w-5xl mx-auto">
+        
+        {/* Database Status Indicator (only show if database is not ready) */}
+        {!dbReady && (
+          <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg text-center">
+            <p className="text-yellow-800 font-medium">
+              ⚠️ Database not populated. Some features may be limited.
+            </p>
+          </div>
+        )}
 
         {/* Grid Size Selector */}
         <div className="flex justify-center mb-8">

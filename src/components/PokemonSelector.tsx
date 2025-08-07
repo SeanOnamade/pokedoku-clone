@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Pokemon } from '@/types';
 import { pokeApiService } from '@/lib/pokeapi';
 import { ConstraintEngine } from '@/lib/constraints';
-import { searchPokemon, isDatabasePopulated } from '@/lib/supabase';
+import { searchPokemon, isDatabasePopulated, getAllPokemon } from '@/lib/supabase';
+import { useDebounceCallback } from '@/hooks/useDebounce';
+import { fuzzySearchService, enhancedPokemonSearch } from '@/lib/fuzzySearch';
 
 interface PokemonSelectorProps {
   isOpen: boolean;
@@ -25,14 +27,53 @@ export default function PokemonSelector({
   const [searchResults, setSearchResults] = useState<Pokemon[]>([]);
   const [loading, setLoading] = useState(false);
   const [useSupabase, setUseSupabase] = useState(false);
+  const [allPokemon, setAllPokemon] = useState<Pokemon[]>([]);
 
-  // Check if Supabase database is available
+  // Check if Supabase database is available and load Pokemon data
   useEffect(() => {
     const checkDatabase = async () => {
       const isPopulated = await isDatabasePopulated();
       setUseSupabase(isPopulated);
+      
       if (isPopulated) {
         console.log('🚀 Using Supabase for enhanced Pokemon search!');
+        // Load all Pokemon data for fuzzy search
+        try {
+          const supabasePokemon = await getAllPokemon();
+          const convertedPokemon: Pokemon[] = supabasePokemon.map(sp => ({
+            id: sp.pokedex_number,
+            name: sp.name,
+            types: sp.types,
+            generation: sp.generation,
+            region: sp.region,
+            height: sp.height || 0,
+            weight: sp.weight || 0,
+            stats: sp.base_stats ? {
+              hp: sp.base_stats.hp,
+              attack: sp.base_stats.attack,
+              defense: sp.base_stats.defense,
+              special_attack: sp.base_stats.special_attack,
+              special_defense: sp.base_stats.special_defense,
+              speed: sp.base_stats.speed
+            } : {
+              hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
+            },
+            evolution_chain_id: 0, // Not available in SupabasePokemon
+            evolution_stage: sp.evolution_stage === 'basic' ? 1 : 
+                           sp.evolution_stage === 'first' ? 2 : 
+                           sp.evolution_stage === 'second' ? 3 : 4,
+            abilities: sp.abilities || [],
+            hidden_ability: '', // Not available in SupabasePokemon
+            sprite_url: sp.sprite_url || '',
+            is_legendary: sp.is_legendary,
+            is_mythical: sp.is_mythical,
+            color: 'unknown' // Not available in SupabasePokemon
+          }));
+          setAllPokemon(convertedPokemon);
+          console.log(`⚡ Loaded ${convertedPokemon.length} Pokemon for fuzzy search!`);
+        } catch (error) {
+          console.error('Failed to load Pokemon data:', error);
+        }
       }
     };
     checkDatabase();
@@ -89,9 +130,11 @@ export default function PokemonSelector({
     }
   };
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) {
-      loadRandomPokemon();
+  // Debounced search function that performs fuzzy search
+  const performSearch = useCallback(async (query: string) => {
+    if (!query.trim()) {
+      setSearchResults([]);
+      setLoading(false);
       return;
     }
 
@@ -99,15 +142,17 @@ export default function PokemonSelector({
     setError('');
     
     try {
-      console.log('🔍 Searching for Pokemon:', searchQuery, useSupabase ? '(Supabase)' : '(PokeAPI)');
+      console.log('🔍 Fuzzy searching for Pokemon:', query);
       
       let results: Pokemon[] = [];
       
-      if (useSupabase) {
-        // Use Supabase for instant, powerful search
-        const supabaseResults = await searchPokemon(searchQuery, 8);
-        
-        // Convert Supabase Pokemon to our Pokemon type
+      if (useSupabase && allPokemon.length > 0) {
+        // Use client-side fuzzy search with Supabase data
+        results = await enhancedPokemonSearch(allPokemon, query, 8);
+        console.log(`⚡ Fuzzy search found ${results.length} Pokemon instantly!`);
+      } else if (useSupabase) {
+        // Fallback to Supabase search if fuzzy search data isn't ready
+        const supabaseResults = await searchPokemon(query, 8);
         results = supabaseResults.map(sp => ({
           id: sp.pokedex_number,
           name: sp.name,
@@ -127,7 +172,9 @@ export default function PokemonSelector({
             hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
           },
           evolution_chain_id: 0,
-          evolution_stage: 1,
+          evolution_stage: sp.evolution_stage === 'basic' ? 1 : 
+                         sp.evolution_stage === 'first' ? 2 : 
+                         sp.evolution_stage === 'second' ? 3 : 4,
           abilities: sp.abilities || [],
           hidden_ability: '',
           sprite_url: sp.sprite_url || '',
@@ -135,59 +182,47 @@ export default function PokemonSelector({
           is_legendary: sp.is_legendary,
           is_mythical: sp.is_mythical
         }));
-        
-        console.log(`⚡ Supabase found ${results.length} Pokemon instantly!`);
+        console.log(`🔄 Supabase fallback found ${results.length} Pokemon`);
       } else {
-        // Enhanced search with multiple strategies
-        const query = searchQuery.toLowerCase().trim();
-        results = await pokeApiService.searchPokemon(query);
-      
-        // If no results, try fuzzy search variants
-        if (results.length === 0) {
-          const searchVariants = generateSearchVariants(query);
-          
-          for (const variant of searchVariants) {
-            results = await pokeApiService.searchPokemon(variant);
-            if (results.length > 0) {
-              console.log(`Found results with variant: "${variant}"`);
-              break;
-            }
-          }
+        // Final fallback to PokeAPI
+        try {
+          results = await pokeApiService.searchPokemon(query);
+        } catch (fetchError) {
+          console.log('PokeAPI search failed:', fetchError);
+          results = [];
         }
-        
-        // If still no results, try direct API fetch
-        if (results.length === 0) {
-          try {
-            const pokemonInput = isNaN(Number(query)) ? query : Number(query);
-            const pokemon = await pokeApiService.fetchPokemon(pokemonInput);
-            setSearchResults([pokemon]);
-            return;
-          } catch (fetchError) {
-            console.log('Direct fetch failed:', fetchError);
-          }
-        }
-        
         console.log(`🌐 PokeAPI found ${results.length} Pokemon`);
       }
-      
+
       if (results.length === 0) {
         setSearchResults([]);
-        setError(`No Pokemon found for "${searchQuery}". Try checking spelling or use partial names.`);
+        setError(`No Pokemon found for "${query}". Try different spelling or partial names like "te" for Tentacool, Tepig, etc.`);
       } else {
-        // Limit results to top 8 for performance
-        setSearchResults(results.slice(0, 8));
-        if (results.length > 8) {
-          console.log(`Showing top 8 of ${results.length} results for "${searchQuery}"`);
-        }
+        setSearchResults(results.slice(0, 8)); // Limit to 8 results as requested
+        console.log(`Found ${results.length} matches for "${query}"`);
       }
-    } catch (err) {
-      console.error('Search error:', err);
+    } catch (error) {
+      console.error('Search failed:', error);
+      setError('Search failed. Please try again.');
       setSearchResults([]);
-      setError('Search failed');
     } finally {
       setLoading(false);
     }
-  };
+  }, [useSupabase, allPokemon]);
+
+  // Create debounced version with 1-second delay
+  const debouncedSearch = useDebounceCallback(performSearch, 1000);
+
+  // Handle immediate search input changes
+  const handleSearch = useCallback(() => {
+    if (!searchQuery.trim()) {
+      loadRandomPokemon();
+      return;
+    }
+    
+    setLoading(true); // Show loading immediately
+    debouncedSearch(searchQuery);
+  }, [searchQuery, debouncedSearch]);
 
   const generateSearchVariants = (query: string): string[] => {
     const variants: string[] = [];
@@ -330,7 +365,17 @@ export default function PokemonSelector({
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                // Trigger debounced search automatically as user types
+                if (e.target.value.trim()) {
+                  setLoading(true);
+                  debouncedSearch(e.target.value);
+                } else {
+                  setSearchResults([]);
+                  setLoading(false);
+                }
+              }}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="Search by name or ID..."
               className="flex-1 px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"

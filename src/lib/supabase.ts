@@ -158,19 +158,36 @@ export async function getPokemonByConstraints(
   return data || [];
 }
 
-export async function getAllPokemon(limit: number = 1010): Promise<SupabasePokemon[]> {
-  const { data, error } = await supabase
-    .from('pokemon')
-    .select('*')
-    .order('pokedex_number')
-    .limit(limit);
+export async function getAllPokemon(limit: number = 5000): Promise<SupabasePokemon[]> {
+  // Use pagination to ensure we get ALL Pokemon, not just 1000
+  const allPokemon: SupabasePokemon[] = [];
+  let hasMore = true;
+  let offset = 0;
+  const batchSize = 1000; // Supabase seems to have a 1000-row limit
+  
+  while (hasMore && allPokemon.length < limit) {
+    const { data, error } = await supabase
+      .from('pokemon')
+      .select('*')
+      .order('name')
+      .range(offset, offset + batchSize - 1);
     
-  if (error) {
-    console.error('Error fetching all Pokemon:', error);
-    return [];
+    if (error) {
+      console.error('Error fetching Pokemon batch:', error);
+      break;
+    }
+    
+    if (data && data.length > 0) {
+      allPokemon.push(...data);
+      offset += batchSize;
+      hasMore = data.length === batchSize; // If we got less than batch size, we're done
+    } else {
+      hasMore = false;
+    }
   }
   
-  return data || [];
+  console.log(`📊 getAllPokemon loaded ${allPokemon.length} total Pokemon including regional forms`);
+  return allPokemon;
 }
 
 export async function getPokemonById(id: number): Promise<SupabasePokemon | null> {

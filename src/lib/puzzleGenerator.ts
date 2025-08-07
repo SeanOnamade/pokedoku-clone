@@ -53,7 +53,7 @@ class PuzzleGeneratorService {
         console.log('🚀 Using Supabase for puzzle generation with complete Pokemon database!');
         
         // Get all Pokemon from Supabase for maximum puzzle variety
-        const supabaseResults = await getAllPokemon(1015);
+        const supabaseResults = await getAllPokemon(); // Remove limit to get all 1072
         
         // Convert Supabase Pokemon to our Pokemon type
         this.allPokemon = supabaseResults.map(sp => ({
@@ -86,29 +86,22 @@ class PuzzleGeneratorService {
         
         console.log(`⚡ Puzzle generator initialized with ${this.allPokemon.length} Pokemon from Supabase!`);
       } else {
-        console.log('🔄 Falling back to PokeAPI for puzzle generation...');
-        this.allPokemon = await pokeApiService.getRandomPokemon(500); // Balanced: comprehensive coverage without timeouts
-        console.log(`🌐 Puzzle generator initialized with ${this.allPokemon.length} Pokemon from PokeAPI`);
+        console.log('🔄 Supabase not available, cannot initialize puzzle generator');
+        console.warn('⚠️ No Pokemon data available for puzzle generation');
+        this.allPokemon = [];
       }
       
       this.initialized = true;
     } catch (error) {
       console.error('Failed to initialize puzzle generator:', error);
-      // Use a smaller fallback for demo
-      this.allPokemon = await this.generateFallbackPokemon();
+      // No fallback - require Supabase for consistency
+      console.warn('⚠️ Puzzle generation requires Supabase to be available');
+      this.allPokemon = [];
       this.initialized = true;
     }
   }
 
-  private async generateFallbackPokemon(): Promise<Pokemon[]> {
-    // Generate some Pokemon for demo if PokeAPI fails
-    try {
-      return await pokeApiService.getRandomPokemon(50);
-    } catch (error) {
-      console.warn('Fallback Pokemon generation failed:', error);
-      return [];
-    }
-  }
+
 
   async generateRandomPuzzle(gridSize: '2x2' | '3x3' | '4x4', onAttempt?: (attempt: number) => void): Promise<GeneratedPuzzle> {
     if (!this.initialized) {
@@ -458,6 +451,13 @@ class PuzzleGeneratorService {
       is_daily: false,
       validation_status: 'pending'
     };
+  }
+
+  /**
+   * Get all Pokemon data for use in other components (like hints)
+   */
+  public getAllPokemon(): Pokemon[] {
+    return [...this.allPokemon]; // Return a copy to prevent external modification
   }
 }
 
