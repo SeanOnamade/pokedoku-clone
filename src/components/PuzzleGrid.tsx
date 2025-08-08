@@ -586,7 +586,14 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
             </div>
             <div className="bg-slate-50 rounded-lg p-3">
               <p className="font-bold text-slate-800">Time</p>
-              <p className="text-xl font-bold text-purple-600">{Math.floor((currentTime - startTime) / 1000)}s</p>
+              <p className="text-xl font-bold text-purple-600">
+                {(() => {
+                  const totalSeconds = Math.floor((currentTime - startTime) / 1000);
+                  const minutes = Math.floor(totalSeconds / 60);
+                  const seconds = totalSeconds % 60;
+                  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+                })()}
+              </p>
             </div>
             <div className="bg-slate-50 rounded-lg p-3">
               <p className="font-bold text-slate-800">Hints</p>
