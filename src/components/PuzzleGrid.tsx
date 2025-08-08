@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Pokemon } from '@/types';
 import PokemonSelector from './PokemonSelector';
+import ConstraintPopup from './ConstraintPopup';
 import { puzzleGenerator, GeneratedPuzzle } from '@/lib/puzzleGenerator';
 import { ConstraintEngine } from '@/lib/constraints';
 import { pokeApiService } from '@/lib/pokeapi';
@@ -481,9 +482,11 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
             <div className="w-16 sm:w-20 md:w-24 lg:w-28 mr-2 sm:mr-4"></div> {/* Empty corner */}
             {currentPuzzle.constraints.columns.map((constraint, index) => (
               <div key={index} className="constraint-col mx-1 sm:mx-1">
-                <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
-                  {constraint}
-                </span>
+                <ConstraintPopup constraint={constraint}>
+                  <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
+                    {constraint}
+                  </span>
+                </ConstraintPopup>
               </div>
             ))}
           </div>
@@ -494,9 +497,11 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               <div key={rowIndex} className="flex items-center mb-2 sm:mb-3">
                 {/* Row Constraint */}
                 <div className="constraint-row">
-                  <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
-                    {currentPuzzle.constraints.rows[rowIndex]}
-                  </span>
+                  <ConstraintPopup constraint={currentPuzzle.constraints.rows[rowIndex]}>
+                    <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
+                      {currentPuzzle.constraints.rows[rowIndex]}
+                    </span>
+                  </ConstraintPopup>
                 </div>
                 
                 {/* Grid Cells */}
