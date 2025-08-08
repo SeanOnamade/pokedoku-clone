@@ -50,8 +50,8 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
       <Header />
-      <main className="px-4 py-8">
-        <div className="max-w-5xl mx-auto">
+      <main className="px-3 sm:px-4 py-6 sm:py-8">
+        <div className="max-w-5xl mx-auto w-full">
         
         {/* Database Status Indicator (only show if database is not ready) */}
         {!dbReady && (

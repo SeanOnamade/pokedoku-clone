@@ -364,7 +364,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row items-start justify-center gap-8 max-w-7xl mx-auto">
+    <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 max-w-7xl mx-auto w-full">
       {/* How to Play Section - Mobile: Top, Desktop: Right Side */}
       {!isCompleted && (
         <div className="order-1 lg:order-2 w-full lg:w-80 lg:flex-shrink-0 lg:self-center">
@@ -383,12 +383,13 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               </div>
               <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
                 <p className="font-bold text-slate-800">Time</p>
-                <p className="text-lg sm:text-xl font-bold text-purple-600">
+                <p className="text-lg sm:text-xl font-bold text-purple-600 whitespace-nowrap tabular-nums">
                   {(() => {
-                    const totalSeconds = Math.floor((currentTime - startTime) / 1000);
+                    const totalSeconds = Math.max(0, Math.floor((currentTime - startTime) / 1000));
                     const minutes = Math.floor(totalSeconds / 60);
                     const seconds = totalSeconds % 60;
-                    return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+                    const formattedSeconds = seconds.toString().padStart(2, '0');
+                    return minutes > 0 ? `${minutes}m ${formattedSeconds}s` : `${totalSeconds}s`;
                   })()}
                 </p>
               </div>
@@ -413,11 +414,11 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               {currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)} Puzzle
             </span>
             
-            <div className="flex space-x-1 sm:space-x-2">
+            <div className="flex space-x-2">
               <button
                 onClick={() => handleHint()}
                 disabled={puzzleLoading || isCompleted}
-                className={`px-2 py-1 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${
+                className={`px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed min-w-[60px] sm:min-w-[80px] ${
                   hintMode 
                     ? 'bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white animate-pulse'
                     : 'bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white'
@@ -460,7 +461,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                   generatePuzzle();
                 }}
                 disabled={puzzleLoading}
-                className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-2 py-1 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed min-w-[60px] sm:min-w-[100px]"
               >
                 <span className="sm:hidden">New</span>
                 <span className="hidden sm:inline">New Puzzle</span>
@@ -479,7 +480,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
           <div className="flex mb-4 sm:mb-6">
             <div className="w-16 sm:w-20 md:w-24 lg:w-28 mr-2 sm:mr-4"></div> {/* Empty corner */}
             {currentPuzzle.constraints.columns.map((constraint, index) => (
-              <div key={index} className="constraint-col mx-0.5 sm:mx-1">
+              <div key={index} className="constraint-col mx-1 sm:mx-1">
                 <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
                   {constraint}
                 </span>
@@ -502,7 +503,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                 {row.map((cell, colIndex) => (
                   <button
                     key={colIndex}
-                    className={`grid-cell mx-0.5 sm:mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
+                    className={`grid-cell mx-1 sm:mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
                     onClick={() => handleCellClick(rowIndex, colIndex)}
                     aria-label={cell.pokemon ? `Cell filled with ${cell.pokemon.name}` : 'Empty cell'}
                   >
