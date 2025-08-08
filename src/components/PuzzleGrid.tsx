@@ -364,132 +364,172 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   }
 
   return (
-    <div className="flex flex-col items-center">
-      <div className="grid-container">
-        {/* Puzzle Info */}
-        <div className="flex justify-between items-center mb-4">
-          <span className={`px-3 py-1 rounded-full text-sm font-bold text-white ${
-            currentPuzzle.difficulty === 'easy' ? 'bg-green-500' :
-            currentPuzzle.difficulty === 'medium' ? 'bg-yellow-500' : 'bg-red-500'
-          }`}>
-            {currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)} Puzzle
-          </span>
-          
-          <div className="flex space-x-2">
-            <button
-              onClick={() => handleHint()}
-              disabled={puzzleLoading || isCompleted}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${
-                hintMode 
-                  ? 'bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white animate-pulse'
-                  : 'bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white'
-              }`}
-            >
-              💡 {hintMode ? 'Select a cell' : 'Hint'}
-            </button>
-            
-            <button
-              onClick={() => {
-                const generatePuzzle = async () => {
-                  setPuzzleLoading(true);
-                  setCurrentPuzzle(null); // Clear current puzzle first
-                  try {
-                    // Add timeout protection (increased for complex puzzles)
-                    const timeoutPromise = new Promise<never>((_, reject) => 
-                      setTimeout(() => reject(new Error('New puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
-                    );
-                    
-                    const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
-                      // console.log('New puzzle generation attempt:', attempt);
-                      setGenerationAttempts(attempt);
-                    });
-                    const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
-                    
-                    setCurrentPuzzle(puzzle);
-                    console.log('Generated new puzzle:', puzzle);
-                  } catch (error) {
-                    console.error('Failed to generate new puzzle:', error);
-                    // Use fallback on timeout or error
-                    setCurrentPuzzle({
-                      gridSize: size,
-                      constraints: mockConstraints[size],
-                      difficulty: 'medium'
-                    });
-                  } finally {
-                    setPuzzleLoading(false);
-                  }
-                };
-                generatePuzzle();
-              }}
-              disabled={puzzleLoading}
-              className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              New Puzzle
-            </button>
-          </div>
-        </div>
-
-        {/* Hint Display */}
-        {showHint && (
-          <div className="mb-4 p-3 bg-yellow-100 border border-yellow-300 rounded-lg text-center">
-            <p className="text-yellow-800 font-medium">{showHint}</p>
-          </div>
-        )}
-
-        {/* Column Constraints */}
-        <div className="flex mb-6">
-          <div className="w-24 md:w-28"></div> {/* Empty corner */}
-          {currentPuzzle.constraints.columns.map((constraint, index) => (
-            <div key={index} className="constraint-col mx-1">
-              <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
-                {constraint}
-              </span>
+    <div className="flex flex-col lg:flex-row items-start justify-center gap-8 max-w-7xl mx-auto">
+      {/* How to Play Section - Mobile: Top, Desktop: Right Side */}
+      {!isCompleted && (
+        <div className="order-1 lg:order-2 w-full lg:w-80 lg:flex-shrink-0 lg:self-center">
+          <div className="p-4 sm:p-6 bg-white rounded-xl sm:rounded-2xl shadow-lg border border-slate-200 text-center">
+            <h3 className="text-base sm:text-lg font-bold text-slate-800 mb-2 sm:mb-3">How to Play</h3>
+            <p className="text-xs sm:text-sm text-slate-600 mb-2 sm:mb-3">
+              Click any cell to select a Pokémon that matches both the row and column constraints.
+            </p>
+            <p className="text-xs text-slate-500 mb-3 sm:mb-4">
+              Each cell needs a Pokémon that satisfies both requirements!
+            </p>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm">
+              <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
+                <p className="font-bold text-slate-800">Guesses</p>
+                <p className="text-lg sm:text-xl font-bold text-blue-600">{guessCount}</p>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
+                <p className="font-bold text-slate-800">Time</p>
+                <p className="text-lg sm:text-xl font-bold text-purple-600">
+                  {(() => {
+                    const totalSeconds = Math.floor((currentTime - startTime) / 1000);
+                    const minutes = Math.floor(totalSeconds / 60);
+                    const seconds = totalSeconds % 60;
+                    return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+                  })()}
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
+                <p className="font-bold text-slate-800">Hints</p>
+                <p className="text-lg sm:text-xl font-bold text-yellow-600">{hintsUsed}</p>
+              </div>
             </div>
-          ))}
+          </div>
         </div>
+      )}
 
-        {/* Grid with Row Constraints */}
-        <div className="flex flex-col">
-          {grid.map((row, rowIndex) => (
-            <div key={rowIndex} className="flex items-center mb-3">
-              {/* Row Constraint */}
-              <div className="constraint-row">
-                <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
-                  {currentPuzzle.constraints.rows[rowIndex]}
+      {/* Main Grid Section - Mobile: Bottom, Desktop: Left Side */}
+      <div className="order-2 lg:order-1 flex-1">
+        <div className="grid-container">
+          {/* Puzzle Info */}
+          <div className="flex justify-between items-center mb-4">
+            <span className={`px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white ${
+              currentPuzzle.difficulty === 'easy' ? 'bg-green-500' :
+              currentPuzzle.difficulty === 'medium' ? 'bg-yellow-500' : 'bg-red-500'
+            }`}>
+              {currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)} Puzzle
+            </span>
+            
+            <div className="flex space-x-1 sm:space-x-2">
+              <button
+                onClick={() => handleHint()}
+                disabled={puzzleLoading || isCompleted}
+                className={`px-2 py-1 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed ${
+                  hintMode 
+                    ? 'bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white animate-pulse'
+                    : 'bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white'
+                }`}
+              >
+                💡 <span className="hidden sm:inline">{hintMode ? 'Select a cell' : 'Hint'}</span>
+              </button>
+              
+              <button
+                onClick={() => {
+                  const generatePuzzle = async () => {
+                    setPuzzleLoading(true);
+                    setCurrentPuzzle(null); // Clear current puzzle first
+                    try {
+                      // Add timeout protection (increased for complex puzzles)
+                      const timeoutPromise = new Promise<never>((_, reject) => 
+                        setTimeout(() => reject(new Error('New puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
+                      );
+                      
+                      const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
+                        // console.log('New puzzle generation attempt:', attempt);
+                        setGenerationAttempts(attempt);
+                      });
+                      const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
+                      
+                      setCurrentPuzzle(puzzle);
+                      console.log('Generated new puzzle:', puzzle);
+                    } catch (error) {
+                      console.error('Failed to generate new puzzle:', error);
+                      // Use fallback on timeout or error
+                      setCurrentPuzzle({
+                        gridSize: size,
+                        constraints: mockConstraints[size],
+                        difficulty: 'medium'
+                      });
+                    } finally {
+                      setPuzzleLoading(false);
+                    }
+                  };
+                  generatePuzzle();
+                }}
+                disabled={puzzleLoading}
+                className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-2 py-1 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <span className="sm:hidden">New</span>
+                <span className="hidden sm:inline">New Puzzle</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Hint Display */}
+          {showHint && (
+            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-300 rounded-lg text-center">
+              <p className="text-yellow-800 font-medium">{showHint}</p>
+            </div>
+          )}
+
+          {/* Column Constraints */}
+          <div className="flex mb-4 sm:mb-6">
+            <div className="w-16 sm:w-20 md:w-24 lg:w-28 mr-2 sm:mr-4"></div> {/* Empty corner */}
+            {currentPuzzle.constraints.columns.map((constraint, index) => (
+              <div key={index} className="constraint-col mx-0.5 sm:mx-1">
+                <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
+                  {constraint}
                 </span>
               </div>
-              
-              {/* Grid Cells */}
-              {row.map((cell, colIndex) => (
-                <button
-                  key={colIndex}
-                  className={`grid-cell mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
-                  onClick={() => handleCellClick(rowIndex, colIndex)}
-                  aria-label={cell.pokemon ? `Cell filled with ${cell.pokemon.name}` : 'Empty cell'}
-                >
-                  {cell.pokemon ? (
-                    <div className="flex flex-col items-center">
-                      {cell.pokemon.sprite_url && (
-                        <img
-                          src={cell.pokemon.sprite_url}
-                          alt={cell.pokemon.name}
-                          className="pokemon-sprite"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      )}
-                      <span className="pokemon-name">
-                        {cell.pokemon.name}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="text-slate-400 text-3xl font-light">?</div>
-                  )}
-                </button>
-              ))}
-            </div>
-          ))}
+            ))}
+          </div>
+
+          {/* Grid with Row Constraints */}
+          <div className="flex flex-col">
+            {grid.map((row, rowIndex) => (
+              <div key={rowIndex} className="flex items-center mb-2 sm:mb-3">
+                {/* Row Constraint */}
+                <div className="constraint-row">
+                  <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
+                    {currentPuzzle.constraints.rows[rowIndex]}
+                  </span>
+                </div>
+                
+                {/* Grid Cells */}
+                {row.map((cell, colIndex) => (
+                  <button
+                    key={colIndex}
+                    className={`grid-cell mx-0.5 sm:mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
+                    onClick={() => handleCellClick(rowIndex, colIndex)}
+                    aria-label={cell.pokemon ? `Cell filled with ${cell.pokemon.name}` : 'Empty cell'}
+                  >
+                    {cell.pokemon ? (
+                      <div className="flex flex-col items-center">
+                        {cell.pokemon.sprite_url && (
+                          <img
+                            src={cell.pokemon.sprite_url}
+                            alt={cell.pokemon.name}
+                            className="pokemon-sprite"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        )}
+                        <span className="pokemon-name">
+                          {cell.pokemon.name}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="text-slate-400 text-3xl font-light">?</div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -569,39 +609,6 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
         </div>
       )}
 
-      {/* Instructions */}
-      {!isCompleted && (
-        <div className="mt-8 p-6 bg-white rounded-2xl shadow-lg border border-slate-200 max-w-lg text-center">
-          <h3 className="text-lg font-bold text-slate-800 mb-3">How to Play</h3>
-          <p className="text-sm text-slate-600 mb-3">
-            Click any cell to select a Pokémon that matches both the row and column constraints.
-          </p>
-          <p className="text-xs text-slate-500 mb-4">
-            Each cell needs a Pokémon that satisfies both requirements!
-          </p>
-          <div className="flex justify-center space-x-4 text-sm">
-            <div className="bg-slate-50 rounded-lg p-3">
-              <p className="font-bold text-slate-800">Guesses</p>
-              <p className="text-xl font-bold text-blue-600">{guessCount}</p>
-            </div>
-            <div className="bg-slate-50 rounded-lg p-3">
-              <p className="font-bold text-slate-800">Time</p>
-              <p className="text-xl font-bold text-purple-600">
-                {(() => {
-                  const totalSeconds = Math.floor((currentTime - startTime) / 1000);
-                  const minutes = Math.floor(totalSeconds / 60);
-                  const seconds = totalSeconds % 60;
-                  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-                })()}
-              </p>
-            </div>
-            <div className="bg-slate-50 rounded-lg p-3">
-              <p className="font-bold text-slate-800">Hints</p>
-              <p className="text-xl font-bold text-yellow-600">{hintsUsed}</p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

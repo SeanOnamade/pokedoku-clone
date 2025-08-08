@@ -63,13 +63,13 @@ export default function Home() {
         )}
 
         {/* Grid Size Selector */}
-        <div className="flex justify-center mb-8">
-          <div className="bg-white rounded-xl p-2 shadow-lg border border-slate-200">
+        <div className="flex justify-center mb-6 sm:mb-8">
+          <div className="bg-white rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg border border-slate-200">
             {(['2x2', '3x3', '4x4'] as const).map((size) => (
               <button
                 key={size}
                 onClick={() => setGridSize(size)}
-                className={`px-6 py-3 rounded-lg text-sm font-bold transition-all mx-1 ${
+                className={`px-3 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 ${
                   gridSize === size
                     ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
                     : 'text-slate-700 hover:bg-slate-100 hover:transform hover:scale-102'
