@@ -412,7 +412,7 @@ class PuzzleGeneratorService {
     return { rows, columns };
   }
   
-  private hasConflictingConstraints(rows: string[], columns: string[]): boolean {
+  public hasConflictingConstraints(rows: string[], columns: string[]): boolean {
     // Check for impossible combinations
     
     // Region-Generation mapping for impossible combinations
@@ -502,9 +502,9 @@ class PuzzleGeneratorService {
     difficultyScore += dimension * dimension;
 
     // Count rare constraint types
-    const allConstraints = [...constraints.rows, ...constraints.columns];
+    const allDifficultyConstraints = [...constraints.rows, ...constraints.columns];
     
-    const rareConstraints = allConstraints.filter(c => 
+    const rareConstraints = allDifficultyConstraints.filter(c => 
       this.specialConstraints.includes(c) || 
       this.evolutionConstraints.includes(c)
     );
@@ -512,7 +512,7 @@ class PuzzleGeneratorService {
     difficultyScore += rareConstraints.length * 2;
 
     // Type constraints are generally easier
-    const typeConstraintCount = allConstraints.filter(c => this.typeConstraints.includes(c)).length;
+    const typeConstraintCount = allDifficultyConstraints.filter(c => this.typeConstraints.includes(c)).length;
     difficultyScore -= typeConstraintCount * 0.5;
 
     if (difficultyScore <= 6) return 'easy';
@@ -625,8 +625,13 @@ export const puzzleGenerator = new PuzzleGeneratorService();
 
 // Export the generateRandomPuzzle function for external use
 export function generateRandomPuzzle(
-  gridSize: '2x2' | '3x3' | '4x4', 
+  gridSize: '2x2' | '3x3' | '4x4',
   difficulty: 'easy' | 'medium' | 'hard' = 'medium'
 ) {
   return puzzleGenerator.generateRandomPuzzle(gridSize, difficulty);
+}
+
+// Export conflict detection for testing
+export function hasConflictingConstraints(rows: string[], columns: string[]): boolean {
+  return puzzleGenerator.hasConflictingConstraints(rows, columns);
 }
