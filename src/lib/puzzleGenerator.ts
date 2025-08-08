@@ -457,6 +457,7 @@ class PuzzleGeneratorService {
       return true;
     }
     
+
     // 4. Evolution stage conflicts: Basic can't be with First/Second/Final (they're mutually exclusive)
     const rowEvolutions = rows.filter(r => ['Basic', 'First', 'Second', 'Final'].includes(r));
     const colEvolutions = columns.filter(c => ['Basic', 'First', 'Second', 'Final'].includes(c));

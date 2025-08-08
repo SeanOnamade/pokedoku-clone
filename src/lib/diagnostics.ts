@@ -1,10 +1,11 @@
-import { getAllPokemon } from './supabase';
+import { getAllPokemon, convertSupabasePokemonToPokemon } from './supabase';
 import { ConstraintEngine } from './constraints';
 
 export async function diagnoseConstraintData() {
   console.log('🔍 Running constraint data diagnostics...');
   
-  const allPokemon = await getAllPokemon();
+  const supabasePokemon = await getAllPokemon();
+  const allPokemon = supabasePokemon.map(convertSupabasePokemonToPokemon);
   console.log(`📊 Total Pokemon in database: ${allPokemon.length}`);
   
   // Test each constraint type
@@ -49,7 +50,8 @@ export async function diagnoseConstraintData() {
 export async function diagnoseEvolutionStages() {
   console.log('🔍 Checking evolution stage data...');
   
-  const allPokemon = await getAllPokemon();
+  const supabasePokemon = await getAllPokemon();
+  const allPokemon = supabasePokemon.map(convertSupabasePokemonToPokemon);
   
   const stageDistribution: { [key: string]: number } = {};
   const samplesByStage: { [key: string]: string[] } = {};
@@ -73,7 +75,8 @@ export async function diagnoseEvolutionStages() {
 export async function diagnoseSpecialCategories() {
   console.log('🔍 Checking special category fields...');
   
-  const allPokemon = await getAllPokemon();
+  const supabasePokemon = await getAllPokemon();
+  const allPokemon = supabasePokemon.map(convertSupabasePokemonToPokemon);
   
   const specialCounts = {
     legendary: allPokemon.filter(p => p.is_legendary).length,

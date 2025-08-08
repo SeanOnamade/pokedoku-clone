@@ -191,7 +191,7 @@ class PokeAPIService {
           speed: pokemonData.stats.find(s => s.stat.name === 'speed')?.base_stat || 0,
         },
         evolution_chain_id: parseInt(speciesData.evolution_chain.url.split('/').slice(-2, -1)[0]),
-        evolution_stage: 1, // TODO: Calculate from evolution chain
+        evolution_stage: 'unknown', // TODO: Calculate from evolution chain
         abilities: pokemonData.abilities.filter(a => !a.is_hidden).map(a => a.ability.name),
         hidden_ability: pokemonData.abilities.find(a => a.is_hidden)?.ability.name || '',
         sprite_url: pokemonData.sprites.other['official-artwork'].front_default || pokemonData.sprites.front_default,
