@@ -40,7 +40,7 @@ export const CONSTRAINT_DESCRIPTIONS: ConstraintDescription = {
   'fairy': 'Magical Pokémon, strong against Fighting, Dragon, and Dark types.',
 
   // Evolution Stages
-  'basic': 'Pokémon that cannot evolve and exist as single-stage species (like Rayquaza, Ditto, or Kangaskhan).',
+  'basic': 'Pokémon that cannot evolve and exist as single-stage species (like Rayquaza, Ditto, Mimikyu, or Mega Diancie).',
   'first': 'Pokémon that are the first stage in an evolution line and can evolve further (like Charmander or Pichu).',
   'second': 'Pokémon that have evolved once but can still evolve again (like Charmeleon or Pikachu).',
   'final': 'Pokémon that are the final stage of their evolution line and cannot evolve further (like Charizard or Raichu).',
