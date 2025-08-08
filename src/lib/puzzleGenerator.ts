@@ -415,29 +415,79 @@ class PuzzleGeneratorService {
   private hasConflictingConstraints(rows: string[], columns: string[]): boolean {
     // Check for impossible combinations
     
-    // 1. Generation conflicts: Can't have generations in both rows AND columns
+    // Region-Generation mapping for impossible combinations
+    const regionGenMap: { [key: string]: string } = {
+      'Kanto': 'Gen 1',
+      'Johto': 'Gen 2', 
+      'Hoenn': 'Gen 3',
+      'Sinnoh': 'Gen 4',
+      'Unova': 'Gen 5',
+      'Kalos': 'Gen 6',
+      'Alola': 'Gen 7',
+      'Galar': 'Gen 8',
+      'Paldea': 'Gen 9',
+      'Hisui': 'Gen 4' // Hisui is also Gen 4 (Legends Arceus)
+    };
+    
+    const allRegions = Object.keys(regionGenMap);
+    const allGenerations = Object.values(regionGenMap);
+    
+    // Get constraints by type
     const rowGenerations = rows.filter(r => r.startsWith('Gen '));
     const colGenerations = columns.filter(c => c.startsWith('Gen '));
+    const rowRegions = rows.filter(r => allRegions.includes(r));
+    const colRegions = columns.filter(c => allRegions.includes(c));
     
+    // 1. Generation conflicts: Can't have generations in both rows AND columns
     if (rowGenerations.length > 0 && colGenerations.length > 0) {
       // console.log('❌ Conflict: Generations in both rows and columns');
       return true;
     }
     
-    // 2. Region-Generation conflicts: Can't have regions vs generations (mostly redundant)
-    const rowRegions = rows.filter(r => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui'].includes(r));
-    const colRegions = columns.filter(c => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui'].includes(c));
-    
-    if ((rowRegions.length > 0 && colGenerations.length > 0) || 
-        (rowGenerations.length > 0 && colRegions.length > 0)) {
-      // console.log('❌ Conflict: Regions vs Generations (redundant)');
-      return true;
-    }
-    
-    // 3. Region conflicts: Can't have regions in both rows AND columns  
+    // 2. Region conflicts: Can't have regions in both rows AND columns  
     if (rowRegions.length > 0 && colRegions.length > 0) {
       // console.log('❌ Conflict: Regions in both rows and columns');
       return true;
+    }
+    
+    // 3. Region-Generation conflicts: NEVER allow regions with generations (always redundant)
+    if ((rowRegions.length > 0 && colGenerations.length > 0) || 
+        (rowGenerations.length > 0 && colRegions.length > 0)) {
+      // console.log('❌ Conflict: Regions vs Generations (redundant/boring)');
+      return true;
+    }
+    
+    // 4. Evolution stage conflicts: Basic can't be with First/Second/Final (they're mutually exclusive)
+    const rowEvolutions = rows.filter(r => ['Basic', 'First', 'Second', 'Final'].includes(r));
+    const colEvolutions = columns.filter(c => ['Basic', 'First', 'Second', 'Final'].includes(c));
+    
+    if (rowEvolutions.length > 0 && colEvolutions.length > 0) {
+      // Allow only compatible evolution combinations (like First + Second is OK)
+      // But prevent Basic + any other evolution stage
+      const hasBasic = [...rowEvolutions, ...colEvolutions].includes('Basic');
+      const hasOtherEvolution = [...rowEvolutions, ...colEvolutions].some(e => e !== 'Basic');
+      
+      if (hasBasic && hasOtherEvolution) {
+        // console.log('❌ Conflict: Basic evolution stage with other evolution stages');
+        return true;
+      }
+    }
+    
+    // 5. Special category conflicts that are mutually exclusive
+    const mutuallyExclusive = [
+      ['Legendary', 'Mythical'], // A Pokemon can't be both Legendary and Mythical
+      ['Baby', 'Legendary'],     // Baby Pokemon can't be Legendary
+      ['Baby', 'Mythical'],      // Baby Pokemon can't be Mythical
+      ['Ultra-Beast', 'Legendary'], // Ultra-Beasts aren't Legendary
+      ['Ultra-Beast', 'Mythical']   // Ultra-Beasts aren't Mythical
+    ];
+    
+    const allConstraints = [...rows, ...columns];
+    for (const [cat1, cat2] of mutuallyExclusive) {
+      if (allConstraints.includes(cat1) && allConstraints.includes(cat2)) {
+        // console.log(`❌ Mutually exclusive: ${cat1} + ${cat2}`);
+        return true;
+      }
     }
     
     // console.log('✅ No conflicts detected');

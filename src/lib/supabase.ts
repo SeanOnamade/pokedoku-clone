@@ -63,6 +63,12 @@ export interface SupabasePokemon {
     speed: number;
   };
   abilities?: string[];
+  // Special category fields
+  is_baby?: boolean;
+  is_starter?: boolean;
+  is_ultra_beast?: boolean;
+  is_fossil?: boolean;
+  base_stat_total?: number;
   created_at: string;
   updated_at: string;
 }
@@ -94,7 +100,13 @@ export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
     sprite_url: sp.sprite_url || '',
     color: 'unknown',
     is_legendary: sp.is_legendary,
-    is_mythical: sp.is_mythical
+    is_mythical: sp.is_mythical,
+    // Special category fields
+    is_baby: sp.is_baby || false,
+    is_starter: sp.is_starter || false,
+    is_ultra_beast: sp.is_ultra_beast || false,
+    is_fossil: sp.is_fossil || false,
+    base_stat_total: sp.base_stat_total || 0
   };
 }
 
