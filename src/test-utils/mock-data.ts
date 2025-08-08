@@ -139,6 +139,37 @@ export const mockPokemonList: Pokemon[] = [
   mockMewtwo,
 ]
 
+export const mockGarchomp: Pokemon = {
+  id: 445,
+  name: 'garchomp',
+  types: ['dragon', 'ground'],
+  generation: 4,
+  region: 'sinnoh',
+  height: 19,
+  weight: 950,
+  stats: {
+    hp: 108,
+    attack: 130,
+    defense: 95,
+    special_attack: 80,
+    special_defense: 85,
+    speed: 102,
+  },
+  evolution_chain_id: 231,
+  evolution_stage: 'final',
+  abilities: ['sand-veil'],
+  hidden_ability: 'rough-skin',
+  sprite_url: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/445.png',
+  color: 'blue',
+  is_legendary: false,
+  is_mythical: false,
+  is_baby: false,
+  is_starter: false,
+  is_ultra_beast: false,
+  is_fossil: false,
+  base_stat_total: 600,
+}
+
 // Mock SupabasePokemon data
 export const mockSupabasePokemon = {
   id: 1,
