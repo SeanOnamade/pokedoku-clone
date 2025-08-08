@@ -21,8 +21,8 @@ export class ConstraintEngine {
           : parseInt(constraint.value as string);
         return pokemon.generation === genValue;
 
-      case 'special_category':
-        return this.validateSpecialCategory(pokemon, constraint.value);
+          case 'special_category':
+      return this.validateSpecialCategory(pokemon, constraint.value);
 
       case 'evolution_stage':
         return this.validateEvolutionStage(pokemon, constraint.value);
@@ -79,7 +79,6 @@ export class ConstraintEngine {
           'dragapult',      // Gen 8
           'baxcalibur'      // Gen 9
         ];
-        
         return pseudoLegendaryPokemon.includes(pokemon.name.toLowerCase());
       case 'baby':
         return pokemon.is_baby || false;
@@ -281,15 +280,15 @@ export class ConstraintEngine {
       }
     }
 
-    // Special categories
+    // Special categories (order matters! Check pseudo-legendary BEFORE legendary)
+    if (lower.includes('pseudo-legendary') || lower.includes('pseudo legendary')) {
+      return { type: 'special_category', value: 'pseudo-legendary' };
+    }
     if (lower.includes('legendary')) {
       return { type: 'special_category', value: 'legendary' };
     }
     if (lower.includes('mythical')) {
       return { type: 'special_category', value: 'mythical' };
-    }
-    if (lower.includes('pseudo-legendary') || lower.includes('pseudo legendary')) {
-      return { type: 'special_category', value: 'pseudo-legendary' };
     }
     if (lower.includes('baby')) {
       return { type: 'special_category', value: 'baby' };
