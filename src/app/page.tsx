@@ -2,12 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import PuzzleGrid from '@/components/PuzzleGrid';
+import { DailyPuzzleMode } from '@/components/DailyPuzzleMode';
 import Header from '@/components/Header';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { isDatabasePopulated } from '@/lib/supabase';
+import { Calendar, Shuffle } from 'lucide-react';
+
+type GameMode = 'random' | 'daily';
 
 export default function Home() {
   const [gridSize, setGridSize] = useState<'2x2' | '3x3' | '4x4'>('3x3');
+  const [gameMode, setGameMode] = useState<GameMode>('random');
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [dbReady, setDbReady] = useState(false);
 
@@ -62,6 +67,34 @@ export default function Home() {
           </div>
         )}
 
+        {/* Game Mode Selector */}
+        <div className="flex justify-center mb-6 sm:mb-8">
+          <div className="bg-white rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg border border-slate-200 flex">
+            <button
+              onClick={() => setGameMode('random')}
+              className={`px-4 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 flex items-center justify-center gap-2 flex-1 ${
+                gameMode === 'random'
+                  ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
+                  : 'text-slate-700 hover:bg-slate-100 hover:transform hover:scale-102'
+              }`}
+            >
+              <Shuffle className="w-4 h-4" />
+              Random Puzzle
+            </button>
+            <button
+              onClick={() => setGameMode('daily')}
+              className={`px-4 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 flex items-center justify-center gap-2 flex-1 ${
+                gameMode === 'daily'
+                  ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
+                  : 'text-slate-700 hover:bg-slate-100 hover:transform hover:scale-102'
+              }`}
+            >
+              <Calendar className="w-4 h-4" />
+              Daily Puzzle
+            </button>
+          </div>
+        </div>
+
         {/* Grid Size Selector */}
         <div className="flex justify-center mb-6 sm:mb-8">
           <div className="bg-white rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg border border-slate-200">
@@ -81,7 +114,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Puzzle Grid */}
+        {/* Puzzle Content */}
         <ErrorBoundary
           fallback={
             <div className="text-center p-8 bg-yellow-50 rounded-lg border border-yellow-200">
@@ -96,7 +129,14 @@ export default function Home() {
             </div>
           }
         >
-          <PuzzleGrid size={gridSize} />
+          {gameMode === 'random' ? (
+            <PuzzleGrid size={gridSize} />
+          ) : (
+            <DailyPuzzleMode 
+              gridSize={gridSize} 
+              onBack={() => setGameMode('random')} 
+            />
+          )}
         </ErrorBoundary>
         </div>
       </main>

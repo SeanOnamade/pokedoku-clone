@@ -1,7 +1,6 @@
 {
   "name": "pokedoku-clone",
   "version": "1.0.0",
-
   "description": "A daily puzzle game combining Pokémon knowledge with grid-based logic puzzles",
   "scripts": {
     "dev": "next dev",
@@ -36,12 +35,16 @@
   "dependencies": {
     "@supabase/auth-ui-react": "^0.4.7",
     "@supabase/auth-ui-shared": "^0.1.8",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "dotenv": "^17.2.1",
     "fuse.js": "^7.1.0",
+    "lucide-react": "^0.539.0",
     "next": "^14.2.31",
     "node-fetch": "^3.3.2",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.54.0",

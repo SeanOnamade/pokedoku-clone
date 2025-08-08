@@ -10,8 +10,22 @@ import { pokeApiService } from '@/lib/pokeapi';
 import { DifficultyLevel } from '@/lib/difficultySystem';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
 
+// Interface for the puzzle data that PuzzleGrid expects
+interface DailyPuzzleData {
+  rowConstraints: string[];
+  colConstraints: string[];
+  difficulty?: number | string;
+}
+
 interface PuzzleGridProps {
   size: '2x2' | '3x3' | '4x4';
+  puzzle?: DailyPuzzleData | null;
+  initialGrid?: GridCell[][];
+  onGridChange?: (grid: GridCell[][]) => void;
+  onPuzzleComplete?: (completedGrid: GridCell[][], time: number) => void;
+  onHintUsed?: () => void;
+  readonly?: boolean;
+  isDailyMode?: boolean; // Disable difficulty and new puzzle controls
 }
 
 interface GridCell {
@@ -73,7 +87,35 @@ const typeColors: Record<string, string> = {
   'Two Types': 'bg-gray-600',
 };
 
-export default function PuzzleGrid({ size }: PuzzleGridProps) {
+// Helper function to convert numeric difficulty to string label
+  const getDifficultyLabel = (difficulty: number): string => {
+    if (difficulty <= 0.4) return 'Easy';
+    if (difficulty <= 0.7) return 'Medium';
+    return 'Hard';
+  };
+
+  const getDifficultyLevel = (difficulty: number | string | undefined): DifficultyLevel => {
+    if (typeof difficulty === 'string') {
+      return difficulty as DifficultyLevel;
+    }
+    if (typeof difficulty === 'number') {
+      if (difficulty <= 0.4) return 'easy';
+      if (difficulty <= 0.7) return 'medium';
+      return 'hard';
+    }
+    return 'medium';
+  };
+
+export default function PuzzleGrid({ 
+  size, 
+  puzzle: providedPuzzle, 
+  initialGrid, 
+  onGridChange, 
+  onPuzzleComplete, 
+  onHintUsed, 
+  readonly = false,
+  isDailyMode = false
+}: PuzzleGridProps) {
   const gridDimension = parseInt(size.charAt(0));
   const [grid, setGrid] = useState<GridCell[][]>([]);
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
@@ -94,8 +136,23 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
   const difficultyRef = useRef<HTMLDivElement>(null);
 
-  // Generate puzzle when grid size changes
+  // Generate puzzle when grid size changes (only if no provided puzzle)
   useEffect(() => {
+    if (providedPuzzle) {
+      // Use the provided puzzle (from daily puzzle mode)
+      setCurrentPuzzle({
+        gridSize: size,
+        constraints: {
+          rows: providedPuzzle.rowConstraints,
+          columns: providedPuzzle.colConstraints
+        },
+        difficulty: getDifficultyLevel(providedPuzzle.difficulty)
+      });
+      setPuzzleLoading(false);
+      return;
+    }
+
+    // Generate random puzzle (for random puzzle mode)
     const generatePuzzle = async () => {
       setPuzzleLoading(true);
       setGenerationAttempts(0); // Reset attempts at start of generation
@@ -127,7 +184,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     };
 
     generatePuzzle();
-  }, [size, currentDifficulty]);
+  }, [size, currentDifficulty, providedPuzzle]);
 
   // Close difficulty selector when clicking outside
   useEffect(() => {
@@ -152,13 +209,24 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   useEffect(() => {
     if (!currentPuzzle) return;
     
-    const newGrid: GridCell[][] = [];
-    for (let i = 0; i < gridDimension; i++) {
-      newGrid[i] = [];
-      for (let j = 0; j < gridDimension; j++) {
-        newGrid[i][j] = { pokemon: null, isSelected: false };
+    let newGrid: GridCell[][];
+    
+    if (initialGrid) {
+      // Use provided initial grid (from daily puzzle saved state)
+      newGrid = initialGrid.map(row => 
+        row.map(cell => ({ ...cell, isSelected: false }))
+      );
+    } else {
+      // Create empty grid
+      newGrid = [];
+      for (let i = 0; i < gridDimension; i++) {
+        newGrid[i] = [];
+        for (let j = 0; j < gridDimension; j++) {
+          newGrid[i][j] = { pokemon: null, isSelected: false };
+        }
       }
     }
+    
     setGrid(newGrid);
     setSelectedCell(null);
     // Reset game state when puzzle changes
@@ -172,7 +240,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     setShowHint(null);
     setHintMode(false);
     // Don't reset generation attempts here - keep them visible until new generation starts
-  }, [currentPuzzle, gridDimension]);
+  }, [currentPuzzle, gridDimension, initialGrid]);
 
   // Timer effect
   useEffect(() => {
@@ -444,17 +512,22 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
         <div className="flex justify-between items-center mb-4">
             <div className="relative" ref={difficultyRef}>
               <button
-                onClick={() => setShowDifficultySelector(!showDifficultySelector)}
-                className={`px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white transition-all hover:scale-105 ${
-                  currentPuzzle.difficulty === 'easy' ? 'bg-green-500 hover:bg-green-600' :
-                  currentPuzzle.difficulty === 'medium' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-red-500 hover:bg-red-600'
+                onClick={() => !isDailyMode && setShowDifficultySelector(!showDifficultySelector)}
+                className={`px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white transition-all ${
+                  !isDailyMode ? 'hover:scale-105' : 'cursor-default'
+                } ${
+                  (typeof currentPuzzle.difficulty === 'string' ? currentPuzzle.difficulty : getDifficultyLabel(currentPuzzle.difficulty || 0.5)).toLowerCase() === 'easy' ? 'bg-green-500 hover:bg-green-600' :
+                  (typeof currentPuzzle.difficulty === 'string' ? currentPuzzle.difficulty : getDifficultyLabel(currentPuzzle.difficulty || 0.5)).toLowerCase() === 'medium' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-red-500 hover:bg-red-600'
                 }`}
               >
-                {currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)} Puzzle ▼
+                {typeof currentPuzzle.difficulty === 'string' 
+                  ? currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)
+                  : getDifficultyLabel(currentPuzzle.difficulty || 0.5)
+                } Puzzle {!isDailyMode && '▼'}
               </button>
               
               {/* Difficulty Selector Dropdown */}
-              {showDifficultySelector && (
+              {showDifficultySelector && !isDailyMode && (
                 <div className="absolute top-full left-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-10 min-w-[120px]">
                   <button
                     onClick={() => {
@@ -506,9 +579,10 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                 💡 <span className="hidden sm:inline">{hintMode ? 'Select a cell' : 'Hint'}</span>
             </button>
             
-            <button
-              onClick={() => {
-                const generatePuzzle = async () => {
+            {!isDailyMode && (
+              <button
+                onClick={() => {
+                  const generatePuzzle = async () => {
                   setPuzzleLoading(true);
                   setCurrentPuzzle(null); // Clear current puzzle first
                   try {
@@ -544,7 +618,8 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
             >
                 <span className="sm:hidden">New</span>
                 <span className="hidden sm:inline">New Puzzle</span>
-            </button>
+              </button>
+            )}
           </div>
         </div>
 
@@ -767,3 +842,4 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     </div>
   );
 }
+

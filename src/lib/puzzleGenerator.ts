@@ -622,3 +622,11 @@ class PuzzleGeneratorService {
 }
 
 export const puzzleGenerator = new PuzzleGeneratorService();
+
+// Export the generateRandomPuzzle function for external use
+export function generateRandomPuzzle(
+  gridSize: '2x2' | '3x3' | '4x4', 
+  difficulty: 'easy' | 'medium' | 'hard' = 'medium'
+) {
+  return puzzleGenerator.generateRandomPuzzle(gridSize, difficulty);
+}
