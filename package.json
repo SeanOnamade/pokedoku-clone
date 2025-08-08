@@ -18,7 +18,6 @@
     "migrate:forms": "node scripts/migrate-all-forms.mjs",
     "fix:generations": "node scripts/fix-regional-generations.mjs",
     "fix:evolution-stages": "node scripts/fix-key-evolution-stages.mjs",
-    "fix:alolan-raichu": "node scripts/fix-alolan-raichu-direct.mjs",
     "migrate:megas": "node scripts/migrate-mega-evolutions.mjs",
     "fix:raichu-service": "node scripts/fix-alolan-raichu-service-role.mjs",
     "fix:mega-generations": "node scripts/fix-mega-generations.mjs",
