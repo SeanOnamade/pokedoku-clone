@@ -27,7 +27,7 @@ export interface DailyPuzzle {
     medium: number;
     hard: number;
   };
-  puzzle_data: Puzzle;
+  puzzle_data?: Puzzle;
 }
 
 export interface DailyPuzzleAttempt {
@@ -213,16 +213,15 @@ export async function generateDailyPuzzle(
   
   try {
     // Generate puzzle using existing system
-    const result = generateRandomPuzzle(gridSize, difficultyTarget);
-    generationAttempts = result.attempts || 1;
-    fallbackUsed = result.usedFallback || false;
+    const puzzle = await generateRandomPuzzle(gridSize, difficultyTarget);
+    generationAttempts = 1; // Single attempt (the function handles retries internally)
+    fallbackUsed = false; // Assume no fallback for now
     
-    if (!result.puzzle) {
+    if (!puzzle) {
       console.error('Failed to generate puzzle');
       return null;
     }
 
-    const puzzle = result.puzzle;
     const generationTime = Date.now() - startTime;
 
     // Prepare data for database
@@ -231,26 +230,23 @@ export async function generateDailyPuzzle(
       date,
       grid_size: gridSize,
       constraints_data: {
-        rowConstraints: puzzle.rowConstraints,
-        colConstraints: puzzle.colConstraints
+        rowConstraints: puzzle.constraints.rows,
+        colConstraints: puzzle.constraints.columns
       },
-      difficulty_score: puzzle.difficulty,
-      difficulty_breakdown: puzzle.difficultyBreakdown,
-      puzzle_data: puzzle
+      difficulty_score: typeof puzzle.difficulty === 'string' ? 
+        (puzzle.difficulty === 'easy' ? 0.3 : puzzle.difficulty === 'medium' ? 0.5 : 0.8) : 
+        puzzle.difficulty,
+      difficulty_breakdown: {
+        easy: puzzle.difficulty === 'easy' ? 1.0 : 0.0,
+        medium: puzzle.difficulty === 'medium' ? 1.0 : 0.0,
+        hard: puzzle.difficulty === 'hard' ? 1.0 : 0.0
+      }
     };
 
     // Save to database
     const { data, error } = await supabase
       .from('daily_puzzles')
-      .insert({
-        date,
-        grid_size: gridSize,
-        constraints_data: puzzleData.constraints_data,
-        solutions: puzzle.solutions || {},
-        difficulty_score: puzzle.difficulty,
-        difficulty_breakdown: puzzle.difficultyBreakdown,
-        puzzle_data: puzzle
-      })
+      .insert(puzzleData)
       .select()
       .single();
 
@@ -283,7 +279,7 @@ export async function generateDailyPuzzle(
     console.error('Failed to generate daily puzzle:', error);
     
     // Save failed generation stats
-    await supabase
+    const { error: statsError } = await supabase
       .from('puzzle_generation_stats')
       .insert({
         date,
@@ -293,8 +289,11 @@ export async function generateDailyPuzzle(
         fallback_used: false,
         difficulty_target: difficultyTarget,
         difficulty_achieved: 0
-      })
-      .catch(console.error);
+      });
+    
+    if (statsError) {
+      console.error('Error saving generation stats:', statsError);
+    }
     
     return null;
   }
