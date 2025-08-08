@@ -78,12 +78,15 @@ export async function diagnoseSpecialCategories() {
   const supabasePokemon = await getAllPokemon();
   const allPokemon = supabasePokemon.map(convertSupabasePokemonToPokemon);
   
+  // Use the actual constraint validation logic for accurate counts
+  const pseudoLegendaryConstraint = ConstraintEngine.stringToConstraint('Pseudo-Legendary');
+  
   const specialCounts = {
     legendary: allPokemon.filter(p => p.is_legendary).length,
     mythical: allPokemon.filter(p => p.is_mythical).length,
     baby: allPokemon.filter(p => p.is_baby).length,
     has_base_stat_total: allPokemon.filter(p => p.base_stat_total).length,
-    pseudo_legendary: allPokemon.filter(p => p.base_stat_total === 600).length,
+    pseudo_legendary: allPokemon.filter(p => ConstraintEngine.validateConstraint(p, pseudoLegendaryConstraint)).length,
   };
   
   console.log('Special category counts:', specialCounts);
