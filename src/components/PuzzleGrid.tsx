@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Pokemon } from '@/types';
 import PokemonSelector from './PokemonSelector';
 import ConstraintPopup from './ConstraintPopup';
 import { puzzleGenerator, GeneratedPuzzle } from '@/lib/puzzleGenerator';
 import { ConstraintEngine } from '@/lib/constraints';
 import { pokeApiService } from '@/lib/pokeapi';
+import { DifficultyLevel } from '@/lib/difficultySystem';
+import { getConstraintDisplayName } from '@/lib/constraintDisplay';
 
 interface PuzzleGridProps {
   size: '2x2' | '3x3' | '4x4';
@@ -87,6 +89,10 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
   const [showHint, setShowHint] = useState<string | null>(null);
   const [hintMode, setHintMode] = useState(false); // Track if hint mode is active
   const [generationAttempts, setGenerationAttempts] = useState(0); // Track puzzle generation attempts
+  const [currentDifficulty, setCurrentDifficulty] = useState<DifficultyLevel>('medium');
+  const [showDifficultySelector, setShowDifficultySelector] = useState(false);
+  const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
+  const difficultyRef = useRef<HTMLDivElement>(null);
 
   // Generate puzzle when grid size changes
   useEffect(() => {
@@ -99,7 +105,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
           setTimeout(() => reject(new Error('Puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
         );
         
-        const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
+        const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, currentDifficulty, (attempt) => {
           // console.log('Puzzle generation attempt:', attempt);
           setGenerationAttempts(attempt);
         });
@@ -121,7 +127,26 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
     };
 
     generatePuzzle();
-  }, [size]);
+  }, [size, currentDifficulty]);
+
+  // Close difficulty selector when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (difficultyRef.current && !difficultyRef.current.contains(event.target as Node)) {
+        setShowDifficultySelector(false);
+      }
+    };
+
+    if (showDifficultySelector) {
+      document.addEventListener('mousedown', handleClickOutside);
+    } else {
+      document.removeEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showDifficultySelector]);
 
   // Initialize grid when puzzle changes
   useEffect(() => {
@@ -338,19 +363,28 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               {generationAttempts > 0 && (
                 <div className="mt-3 mb-3">
                   <p className="text-sm font-medium text-blue-600">
-                    Attempt {generationAttempts}/8
+                    Attempt {generationAttempts}/16
                   </p>
                   <div className="w-48 bg-gray-200 rounded-full h-2 mt-2">
                     <div 
                       className="bg-blue-600 h-2 rounded-full transition-all duration-300"
-                      style={{ width: `${(generationAttempts / 8) * 100}%` }}
+                      style={{ width: `${(generationAttempts / 16) * 100}%` }}
                     />
                   </div>
                 </div>
               )}
-              {/* Debug info */}
-              <div className="mt-2 text-xs text-slate-400">
-                Debug: Attempts = {generationAttempts}, Loading = {puzzleLoading ? 'true' : 'false'}
+              {/* Generation Progress */}
+              <div className="mt-2 text-xs text-slate-600">
+                {generationAttempts > 0 && (
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
+                    <span>
+                      Generating puzzle... Attempt {generationAttempts}
+                      {generationAttempts > 30 && " (relaxing difficulty)"}
+                      {generationAttempts > 50 && " (trying easier constraints)"}
+                    </span>
+                  </div>
+                )}
               </div>
               <div className="mt-4 bg-blue-50 rounded-lg p-3 max-w-xs">
                 <p className="text-xs text-blue-600">
@@ -408,12 +442,56 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
         <div className="grid-container">
           {/* Puzzle Info */}
           <div className="flex justify-between items-center mb-4">
-            <span className={`px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white ${
-              currentPuzzle.difficulty === 'easy' ? 'bg-green-500' :
-              currentPuzzle.difficulty === 'medium' ? 'bg-yellow-500' : 'bg-red-500'
-            }`}>
-              {currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)} Puzzle
-            </span>
+            <div className="relative" ref={difficultyRef}>
+              <button
+                onClick={() => setShowDifficultySelector(!showDifficultySelector)}
+                className={`px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white transition-all hover:scale-105 ${
+                  currentPuzzle.difficulty === 'easy' ? 'bg-green-500 hover:bg-green-600' :
+                  currentPuzzle.difficulty === 'medium' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-red-500 hover:bg-red-600'
+                }`}
+              >
+                {currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1)} Puzzle ▼
+              </button>
+              
+              {/* Difficulty Selector Dropdown */}
+              {showDifficultySelector && (
+                <div className="absolute top-full left-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-10 min-w-[120px]">
+                  <button
+                    onClick={() => {
+                      setCurrentDifficulty('easy');
+                      setShowDifficultySelector(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-sm hover:bg-green-50 rounded-t-lg ${
+                      currentDifficulty === 'easy' ? 'bg-green-100 text-green-800 font-bold' : 'text-slate-700'
+                    }`}
+                  >
+                    🟢 Easy
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCurrentDifficulty('medium');
+                      setShowDifficultySelector(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-sm hover:bg-yellow-50 ${
+                      currentDifficulty === 'medium' ? 'bg-yellow-100 text-yellow-800 font-bold' : 'text-slate-700'
+                    }`}
+                  >
+                    🟡 Medium
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCurrentDifficulty('hard');
+                      setShowDifficultySelector(false);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-sm hover:bg-red-50 rounded-b-lg ${
+                      currentDifficulty === 'hard' ? 'bg-red-100 text-red-800 font-bold' : 'text-slate-700'
+                    }`}
+                  >
+                    🔴 Hard
+                  </button>
+                </div>
+              )}
+            </div>
             
             <div className="flex space-x-2">
               <button
@@ -439,7 +517,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                         setTimeout(() => reject(new Error('New puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
                       );
                       
-                      const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
+                      const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, currentDifficulty, (attempt) => {
                         // console.log('New puzzle generation attempt:', attempt);
                         setGenerationAttempts(attempt);
                       });
@@ -484,7 +562,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               <div key={index} className="constraint-col mx-1 sm:mx-1">
                 <ConstraintPopup constraint={constraint}>
                   <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
-                    {constraint}
+                    {getConstraintDisplayName(constraint)}
                   </span>
                 </ConstraintPopup>
               </div>
@@ -499,7 +577,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                 <div className="constraint-row">
                   <ConstraintPopup constraint={currentPuzzle.constraints.rows[rowIndex]}>
                     <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
-                      {currentPuzzle.constraints.rows[rowIndex]}
+                      {getConstraintDisplayName(currentPuzzle.constraints.rows[rowIndex])}
                     </span>
                   </ConstraintPopup>
                 </div>
@@ -536,6 +614,77 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
               </div>
             ))}
           </div>
+          
+          {/* Difficulty Analysis Bar */}
+          {currentPuzzle?.difficultyAnalysis && (
+            <div className="mt-4 p-3 bg-slate-50 rounded-lg">
+              <div className="flex justify-between items-center mb-2">
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-medium text-slate-600">Difficulty Analysis</span>
+                  <button
+                    onClick={() => setShowDifficultyInfo(!showDifficultyInfo)}
+                    className="text-slate-400 hover:text-slate-600 transition-colors"
+                  >
+                    <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+                </div>
+                <span className="text-xs text-slate-500">
+                  {Math.round((currentPuzzle.difficultyAnalysis.averageCellDifficulty / 6) * 100)}% difficulty
+                </span>
+              </div>
+              
+              {/* Progress Bar */}
+              <div className="w-full bg-slate-200 rounded-full h-2 mb-2">
+                <div
+                  className={`h-2 rounded-full transition-all duration-500 ${
+                    currentPuzzle.difficultyAnalysis.averageCellDifficulty <= 2.0 ? 'bg-green-500' :
+                    currentPuzzle.difficultyAnalysis.averageCellDifficulty <= 3.5 ? 'bg-yellow-500' : 'bg-red-500'
+                  }`}
+                  style={{
+                    width: `${Math.min((currentPuzzle.difficultyAnalysis.averageCellDifficulty / 6) * 100, 100)}%`
+                  }}
+                ></div>
+              </div>
+              
+              {/* Cell Breakdown */}
+              <div className="grid grid-cols-3 gap-1 text-xs">
+                <div className="text-center">
+                  <div className="text-green-600 font-medium">
+                    {currentPuzzle.difficultyAnalysis.cellAnalyses.filter(c => c.difficulty <= 2).length}
+                  </div>
+                  <div className="text-slate-500">Easy Cells</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-yellow-600 font-medium">
+                    {currentPuzzle.difficultyAnalysis.cellAnalyses.filter(c => c.difficulty > 2 && c.difficulty <= 4).length}
+                  </div>
+                  <div className="text-slate-500">Medium Cells</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-red-600 font-medium">
+                    {currentPuzzle.difficultyAnalysis.cellAnalyses.filter(c => c.difficulty > 4).length}
+                  </div>
+                  <div className="text-slate-500">Hard Cells</div>
+                </div>
+              </div>
+              
+              {/* Difficulty Info Panel */}
+              {showDifficultyInfo && (
+                <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs">
+                  <h4 className="font-medium text-blue-800 mb-2">How Difficulty is Calculated</h4>
+                  <div className="space-y-1 text-blue-700">
+                    <p>• Each cell is analyzed for how many Pokémon satisfy both constraints</p>
+                    <p>• <strong>Easy:</strong> 15+ Pokémon available</p>
+                    <p>• <strong>Medium:</strong> 5-14 Pokémon available</p>
+                    <p>• <strong>Hard:</strong> 1-4 Pokémon available</p>
+                    <p>• The percentage shows average difficulty across all cells</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -588,7 +737,7 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                   setTimeout(() => reject(new Error('Play again puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
                 );
                 
-                const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, (attempt) => {
+                const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, currentDifficulty, (attempt) => {
                   // console.log('Play again puzzle generation attempt:', attempt);
                   setGenerationAttempts(attempt);
                 });

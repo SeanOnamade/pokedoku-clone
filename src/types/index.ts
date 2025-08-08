@@ -15,7 +15,7 @@ export interface Pokemon {
     speed: number;
   };
   evolution_chain_id: number;
-  evolution_stage: number;
+  evolution_stage: string;
   abilities: string[];
   hidden_ability: string;
   sprite_url: string;
@@ -24,6 +24,9 @@ export interface Pokemon {
   is_mythical: boolean;
   // Enhanced fields for varied constraints
   is_baby?: boolean;
+  is_starter?: boolean;
+  is_ultra_beast?: boolean;
+  is_fossil?: boolean;
   can_evolve?: boolean;
   base_stat_total?: number;
 }

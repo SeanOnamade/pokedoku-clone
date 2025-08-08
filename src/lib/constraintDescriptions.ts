@@ -50,6 +50,7 @@ export const CONSTRAINT_DESCRIPTIONS: ConstraintDescription = {
   'mythical': 'Ultra-rare Pokémon typically obtained through special events, often with mysterious origins.',
   'starter': 'The first Pokémon given to new trainers at the beginning of their journey, usually Fire, Water, or Grass type.',
   'pseudo-legendary': 'Powerful non-legendary Pokémon with 600 base stat total, evolving at level 60 (like Dragonite or Garchomp).',
+  'Pseudo-Legendary': 'Powerful non-legendary Pokémon with 600 base stat total, evolving at level 60 (like Dragonite or Garchomp).',
   'baby': 'Pre-evolution forms of certain Pokémon, typically smaller and obtained through breeding.',
   'fossil': 'Ancient Pokémon revived from fossils, representing prehistoric creatures.',
   'ultra-beast': 'Alien Pokémon from Ultra Space in the Alola region, with otherworldly appearances and abilities.',

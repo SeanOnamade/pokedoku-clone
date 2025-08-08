@@ -64,12 +64,20 @@ export class ConstraintEngine {
       case 'mythical':
         return pokemon.is_mythical || false;
       case 'pseudo-legendary':
-        // Pseudo-legendary: Base stat total of 600 and three-stage evolution line
+        // Pseudo-legendary: Base stat total of 600
         return (pokemon.base_stat_total || 0) === 600;
       case 'baby':
         return pokemon.is_baby || false;
+      case 'starter':
+        return pokemon.is_starter || false;
+      case 'ultra-beast':
+        return pokemon.is_ultra_beast || false;
       case 'fossil':
-        // Check if name contains common fossil Pokemon patterns
+        // Use database field if available, fallback to name check
+        if (pokemon.is_fossil !== undefined) {
+          return pokemon.is_fossil || false;
+        }
+        // Fallback to name-based check
         const fossilNames = ['omanyte', 'omastar', 'kabuto', 'kabutops', 'aerodactyl', 'anorith', 'armaldo', 'lileep', 'cradily', 'cranidos', 'rampardos', 'shieldon', 'bastiodon', 'tirtouga', 'carracosta', 'archen', 'archeops', 'tyrunt', 'tyrantrum', 'amaura', 'aurorus', 'dracozolt', 'arctozolt', 'dracovish', 'arctovish'];
         return fossilNames.includes(pokemon.name.toLowerCase());
       default:
@@ -81,21 +89,11 @@ export class ConstraintEngine {
    * Validates evolution stage constraints
    */
   private static validateEvolutionStage(pokemon: Pokemon, stage: string): boolean {
-    switch (stage.toLowerCase()) {
-      case 'first':
-      case 'basic':
-        return pokemon.evolution_stage === 1 || pokemon.evolution_stage === undefined;
-      case 'second':
-        return pokemon.evolution_stage === 2;
-      case 'third':
-      case 'final':
-        return pokemon.evolution_stage >= 3;
-      case 'none':
-        return pokemon.evolution_stage === 1 && !(pokemon.can_evolve || false);
-      default:
-        // If we can't validate, assume it's valid to avoid blocking puzzles
-        return true;
-    }
+    const pokemonStage = pokemon.evolution_stage?.toLowerCase();
+    const targetStage = stage.toLowerCase();
+    
+    // Direct string match - simple and clean
+    return pokemonStage === targetStage;
   }
 
   /**
@@ -254,7 +252,7 @@ export class ConstraintEngine {
     }
 
     // Regions
-    const regions = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea'];
+    const regions = ['kanto', 'johto', 'hoenn', 'sinnoh', 'unova', 'kalos', 'alola', 'galar', 'paldea', 'hisui'];
     if (regions.includes(lower)) {
       return { type: 'region', value: lower };
     }
@@ -283,6 +281,26 @@ export class ConstraintEngine {
     }
     if (lower.includes('fossil')) {
       return { type: 'special_category', value: 'fossil' };
+    }
+    if (lower.includes('ultra-beast') || lower.includes('ultra beast')) {
+      return { type: 'special_category', value: 'ultra-beast' };
+    }
+    if (lower.includes('starter')) {
+      return { type: 'special_category', value: 'starter' };
+    }
+
+    // Evolution stages
+    if (lower === 'basic') {
+      return { type: 'evolution_stage', value: 'basic' };
+    }
+    if (lower === 'first') {
+      return { type: 'evolution_stage', value: 'first' };
+    }
+    if (lower === 'second') {
+      return { type: 'evolution_stage', value: 'second' };
+    }
+    if (lower === 'final') {
+      return { type: 'evolution_stage', value: 'final' };
     }
 
     // Stat-based constraints

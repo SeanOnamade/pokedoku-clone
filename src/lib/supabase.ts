@@ -88,9 +88,7 @@ export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
       hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
     },
     evolution_chain_id: 0,
-    evolution_stage: sp.evolution_stage === 'basic' ? 1 : 
-                   sp.evolution_stage === 'first' ? 2 : 
-                   sp.evolution_stage === 'second' ? 3 : 4,
+    evolution_stage: sp.evolution_stage || 'unknown',
     abilities: sp.abilities || [],
     hidden_ability: '',
     sprite_url: sp.sprite_url || '',

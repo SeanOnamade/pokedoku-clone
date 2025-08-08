@@ -3,6 +3,8 @@ import { getAllPokemon, getPokemonByConstraints, isDatabasePopulated, convertSup
 import { ConstraintEngine } from './constraints';
 import { PuzzleValidator } from './puzzleValidator';
 import { pokeApiService } from './pokeapi';
+import { DifficultyLevel, DifficultyAnalyzer, PuzzleDifficultyAnalysis } from './difficultySystem';
+import { diagnoseConstraintData, diagnoseEvolutionStages, diagnoseSpecialCategories } from './diagnostics';
 
 export interface GeneratedPuzzle {
   gridSize: '2x2' | '3x3' | '4x4';
@@ -11,7 +13,8 @@ export interface GeneratedPuzzle {
     columns: string[];
   };
   solution?: number[][]; // Optional pre-computed solution
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty: DifficultyLevel;
+  difficultyAnalysis?: PuzzleDifficultyAnalysis;
 }
 
 class PuzzleGeneratorService {
@@ -59,6 +62,16 @@ class PuzzleGeneratorService {
         this.allPokemon = supabaseResults.map(convertSupabasePokemonToPokemon);
         
         console.log(`⚡ Puzzle generator initialized with ${this.allPokemon.length} Pokemon from Supabase!`);
+        
+        // Run diagnostics in development
+        if (process.env.NODE_ENV === 'development') {
+          console.log('🔍 Running constraint diagnostics...');
+          setTimeout(() => {
+            diagnoseConstraintData();
+            diagnoseEvolutionStages(); 
+            diagnoseSpecialCategories();
+          }, 1000);
+        }
       } else {
         console.log('🔄 Supabase not available, cannot initialize puzzle generator');
         console.warn('⚠️ No Pokemon data available for puzzle generation');
@@ -77,36 +90,52 @@ class PuzzleGeneratorService {
 
 
 
-  async generateRandomPuzzle(gridSize: '2x2' | '3x3' | '4x4', onAttempt?: (attempt: number) => void): Promise<GeneratedPuzzle> {
+  async generateRandomPuzzle(
+    gridSize: '2x2' | '3x3' | '4x4', 
+    targetDifficulty: DifficultyLevel = 'medium',
+    onAttempt?: (attempt: number) => void
+  ): Promise<GeneratedPuzzle> {
     if (!this.initialized) {
       await this.initialize();
     }
 
     const dimension = parseInt(gridSize.charAt(0));
     let attempts = 0;
-    const maxAttempts = 8; // Significantly reduced attempts for faster generation
+    const maxStrictAttempts = 30; // Doubled from 15 - Strict difficulty matching attempts
+    const maxRelaxedAttempts = 50; // Doubled from 25 - Relaxed attempts (accept any valid puzzle)
+    const maxTotalAttempts = 80; // Doubled from 40 - Absolute maximum before fallback
 
-    while (attempts < maxAttempts) {
+    // Phase 1: Try to match target difficulty exactly
+    while (attempts < maxStrictAttempts) {
       attempts++;
       
-      // Report attempt progress to UI
       if (onAttempt) {
         onAttempt(attempts);
       }
       
       try {
-        const constraints = this.generateRandomConstraints(dimension);
+        const constraints = this.generateConstraintsForDifficulty(dimension, targetDifficulty);
+        const difficultyAnalysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+          constraints.rows,
+          constraints.columns, 
+          this.allPokemon
+        );
+
         const puzzle: GeneratedPuzzle = {
           gridSize,
           constraints,
-          difficulty: this.calculateDifficulty(constraints, dimension),
+          difficulty: targetDifficulty,
+          difficultyAnalysis
         };
 
-        // Quick validation - check if each cell has at least one valid Pokemon
         const isValid = await this.quickValidatePuzzle(puzzle);
-        // console.log(`Attempt ${attempts} validation result:`, isValid, 'for constraints:', puzzle.constraints);
-        if (isValid) {
-          console.log(`Generated valid puzzle in ${attempts} attempts`);
+        const meetsTargetDifficulty = DifficultyAnalyzer.isPuzzleSuitableForDifficulty(
+          difficultyAnalysis, 
+          targetDifficulty
+        );
+        
+        if (isValid && meetsTargetDifficulty) {
+          console.log(`Generated valid ${targetDifficulty} puzzle in ${attempts} attempts`);
           return puzzle;
         }
       } catch (error) {
@@ -114,9 +143,97 @@ class PuzzleGeneratorService {
       }
     }
 
-    // Fallback to a known working puzzle
-    console.warn('Max attempts reached, using fallback puzzle');
-    return this.getFallbackPuzzle(gridSize);
+    // Phase 2: Relax difficulty requirements, just get any valid puzzle
+    console.log(`Relaxing difficulty requirements after ${attempts} attempts...`);
+    
+    while (attempts < maxRelaxedAttempts) {
+      attempts++;
+      
+      if (onAttempt) {
+        onAttempt(attempts);
+      }
+      
+      try {
+        const constraints = this.generateConstraintsForDifficulty(dimension, targetDifficulty);
+        const difficultyAnalysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+          constraints.rows,
+          constraints.columns, 
+          this.allPokemon
+        );
+
+        const puzzle: GeneratedPuzzle = {
+          gridSize,
+          constraints,
+          difficulty: targetDifficulty,
+          difficultyAnalysis
+        };
+
+        const isValid = await this.quickValidatePuzzle(puzzle);
+        
+        if (isValid) {
+          console.log(`Generated valid puzzle in ${attempts} attempts (relaxed difficulty)`);
+          return puzzle;
+        }
+      } catch (error) {
+        console.warn(`Puzzle generation attempt ${attempts} failed:`, error);
+      }
+    }
+
+    // Phase 3: Try easier constraints if target difficulty is too restrictive
+    console.log(`Trying easier constraints after ${attempts} attempts...`);
+    
+    // Get fallback difficulty order: hard -> medium -> easy
+    const fallbackDifficulties: DifficultyLevel[] = [];
+    if (targetDifficulty === 'hard') {
+      fallbackDifficulties.push('medium', 'easy');
+    } else if (targetDifficulty === 'medium') {
+      fallbackDifficulties.push('easy');
+    }
+    // If easy difficulty fails, we'll just skip to guaranteed fallback
+    
+    for (const fallbackDifficulty of fallbackDifficulties) {
+      console.log(`Trying ${fallbackDifficulty} constraints...`);
+      
+      while (attempts < maxTotalAttempts) {
+        attempts++;
+        
+        if (onAttempt) {
+          onAttempt(attempts);
+        }
+        
+        try {
+          const constraints = this.generateConstraintsForDifficulty(dimension, fallbackDifficulty);
+          const difficultyAnalysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+            constraints.rows,
+            constraints.columns, 
+            this.allPokemon
+          );
+
+          const puzzle: GeneratedPuzzle = {
+            gridSize,
+            constraints,
+            difficulty: targetDifficulty, // Keep original target difficulty label
+            difficultyAnalysis
+          };
+
+          const isValid = await this.quickValidatePuzzle(puzzle);
+          
+          if (isValid) {
+            console.log(`Generated valid puzzle in ${attempts} attempts (using ${fallbackDifficulty} constraints)`);
+            return puzzle;
+          }
+        } catch (error) {
+          console.warn(`Puzzle generation attempt ${attempts} failed:`, error);
+        }
+        
+        // Don't exhaust all attempts on one fallback difficulty
+        if (attempts >= maxTotalAttempts * 0.8) break;
+      }
+    }
+
+    // Absolute last resort: fallback puzzle
+    console.warn('All generation attempts failed, using guaranteed fallback puzzle');
+    return this.getFallbackPuzzle(gridSize, targetDifficulty);
   }
 
   private async quickValidatePuzzle(puzzle: GeneratedPuzzle): Promise<boolean> {
@@ -168,6 +285,24 @@ class PuzzleGeneratorService {
     }
 
     return true;
+  }
+
+  private generateConstraintsForDifficulty(dimension: number, difficulty: DifficultyLevel): { rows: string[], columns: string[] } {
+    // Get available constraints for the target difficulty
+    const availableConstraints = DifficultyAnalyzer.getConstraintsForDifficulty(difficulty);
+    
+    if (availableConstraints.length < dimension * 2) {
+      console.warn(`Not enough constraints for ${difficulty} difficulty, falling back to all constraints`);
+      return this.generateRandomConstraints(dimension);
+    }
+
+    // Shuffle and select constraints
+    const shuffled = [...availableConstraints].sort(() => Math.random() - 0.5);
+    
+    return {
+      rows: shuffled.slice(0, dimension),
+      columns: shuffled.slice(dimension, dimension * 2),
+    };
   }
 
   private generateRandomConstraints(dimension: number): { rows: string[], columns: string[] } {
@@ -290,8 +425,8 @@ class PuzzleGeneratorService {
     }
     
     // 2. Region-Generation conflicts: Can't have regions vs generations (mostly redundant)
-    const rowRegions = rows.filter(r => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'].includes(r));
-    const colRegions = columns.filter(c => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea'].includes(c));
+    const rowRegions = rows.filter(r => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui'].includes(r));
+    const colRegions = columns.filter(c => ['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui'].includes(c));
     
     if ((rowRegions.length > 0 && colGenerations.length > 0) || 
         (rowGenerations.length > 0 && colRegions.length > 0)) {
@@ -334,7 +469,7 @@ class PuzzleGeneratorService {
     return 'hard';
   }
 
-  private getFallbackPuzzle(gridSize: '2x2' | '3x3' | '4x4'): GeneratedPuzzle {
+  private getFallbackPuzzle(gridSize: '2x2' | '3x3' | '4x4', difficulty: DifficultyLevel = 'medium'): GeneratedPuzzle {
     console.log('Using optimized fallback puzzle for', gridSize);
     
     // Fast, proven constraint combinations
@@ -356,7 +491,7 @@ class PuzzleGeneratorService {
     return {
       gridSize,
       constraints: knownGoodPuzzles[gridSize],
-      difficulty: 'easy',
+      difficulty: difficulty,
     };
   }
 
@@ -404,7 +539,7 @@ class PuzzleGeneratorService {
       console.warn('Daily puzzle validation failed, using fallback:', error);
     }
 
-    return this.getFallbackPuzzle(gridSize);
+    return this.getFallbackPuzzle(gridSize, 'medium');
   }
 
   private convertToPuzzleFormat(puzzle: GeneratedPuzzle): Puzzle {
