@@ -47,13 +47,18 @@ describe('Supabase Utils', () => {
         weight: mockSupabasePokemon.weight,
         stats: mockSupabasePokemon.base_stats,
         evolution_chain_id: 0,
-        evolution_stage: 2, // 'first' maps to 2
+        evolution_stage: 'first', // Now returns string directly
         abilities: mockSupabasePokemon.abilities,
         hidden_ability: '',
         sprite_url: mockSupabasePokemon.sprite_url,
         color: 'unknown',
         is_legendary: mockSupabasePokemon.is_legendary,
-        is_mythical: mockSupabasePokemon.is_mythical
+        is_mythical: mockSupabasePokemon.is_mythical,
+        is_baby: false,
+        is_starter: false,
+        is_ultra_beast: false,
+        is_fossil: false,
+        base_stat_total: 0
       })
     })
 
@@ -81,10 +86,10 @@ describe('Supabase Utils', () => {
 
     it('should map evolution stages correctly', () => {
       const testCases = [
-        { evolution_stage: 'basic' as const, expected: 1 },
-        { evolution_stage: 'first' as const, expected: 2 },
-        { evolution_stage: 'second' as const, expected: 3 },
-        { evolution_stage: 'final' as const, expected: 4 }, // fallback case
+        { evolution_stage: 'basic' as const, expected: 'basic' },
+        { evolution_stage: 'first' as const, expected: 'first' },
+        { evolution_stage: 'second' as const, expected: 'second' },
+        { evolution_stage: 'final' as const, expected: 'final' },
       ]
 
       testCases.forEach(({ evolution_stage, expected }) => {
