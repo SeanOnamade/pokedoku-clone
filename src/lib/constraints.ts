@@ -64,44 +64,23 @@ export class ConstraintEngine {
       case 'mythical':
         return pokemon.is_mythical || false;
       case 'pseudo-legendary':
-        // Pseudo-legendary: Validated against official Bulbapedia criteria
-        // 1. Exactly 600 base stat total
-        // 2. Final stage evolution
-        // 3. NOT Legendary or Mythical
-        // 4. Known to have slow growth rate (validated via PokeAPI research)
-        
-        // Calculate base stat total from our database
-        const baseStatTotal = pokemon.stats.hp + pokemon.stats.attack + pokemon.stats.defense + 
-                             pokemon.stats.special_attack + pokemon.stats.special_defense + pokemon.stats.speed;
-        
-        // Check the four main criteria
-        const hasCorrectStats = baseStatTotal === 600;
-        const isFinalEvolution = pokemon.evolution_stage === 'final';
-        const isNotLegendary = !pokemon.is_legendary;
-        const isNotMythical = !pokemon.is_mythical;
-        
-        // Pokemon that meet stats + evolution + not legendary/mythical, but aren't pseudo-legendary
-        // (these typically fail the "slow growth rate" or "3-stage evolution" criteria)
-        const excludedHighStatPokemon = [
-          // Mega Evolutions (not base forms)
-          'alakazam-mega', 'garchomp-mega', 'gyarados-mega', 'charizard-mega-x', 'charizard-mega-y',
-          'blastoise-mega', 'venusaur-mega', 'blaziken-mega', 'swampert-mega', 'sceptile-mega',
-          'aggron-mega', 'lucario-mega', 'gallade-mega', 'gardevoir-mega', 'aerodactyl-mega',
-          'ampharos-mega', 'steelix-mega', 'heracross-mega', 'houndoom-mega', 'pinsir-mega', 'scizor-mega',
-          // Other non-pseudo 600-stat Pokemon
-          'slaking', // Doesn't have slow growth rate
-          // Forms that aren't pseudo-legendary
-          'deoxys-attack', 'deoxys-defense', 'deoxys-speed', 'shaymin-sky', 'meloetta-pirouette',
-          'giratina-origin', 'necrozma-dawn', 'necrozma-dusk', 'hoopa-unbound',
-          'calyrex-ice', 'calyrex-shadow'
+        // Hardcoded list of all 11 official pseudo-legendary Pokemon
+        // These are the final-stage evolutions with 600 BST, slow growth rate, and 3-stage evolution lines
+        const pseudoLegendaryPokemon = [
+          'dragonite',      // Gen 1
+          'tyranitar',      // Gen 2  
+          'salamence',      // Gen 3
+          'metagross',      // Gen 3
+          'garchomp',       // Gen 4
+          'hydreigon',      // Gen 5
+          'goodra',         // Gen 6
+          'goodra-hisui',   // Gen 6 (Hisuian form)
+          'kommo-o',        // Gen 7
+          'dragapult',      // Gen 8
+          'baxcalibur'      // Gen 9
         ];
         
-        // If it meets all basic criteria but is excluded, it's not pseudo-legendary
-        if (hasCorrectStats && isFinalEvolution && isNotLegendary && isNotMythical) {
-          return !excludedHighStatPokemon.includes(pokemon.name.toLowerCase());
-        }
-        
-        return false;
+        return pseudoLegendaryPokemon.includes(pokemon.name.toLowerCase());
       case 'baby':
         return pokemon.is_baby || false;
       case 'starter':
