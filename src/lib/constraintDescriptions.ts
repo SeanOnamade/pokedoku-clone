@@ -78,6 +78,9 @@ export const CONSTRAINT_DESCRIPTIONS: ConstraintDescription = {
  * Get description for a constraint
  */
 export function getConstraintDescription(constraint: string): string {
+  if (!constraint || typeof constraint !== 'string') {
+    return 'No description available.';
+  }
   const normalized = constraint.toLowerCase().trim();
   
   // Try exact match first

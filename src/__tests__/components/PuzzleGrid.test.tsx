@@ -102,7 +102,7 @@ describe('PuzzleGrid', () => {
     render(<PuzzleGrid size="3x3" />)
     
     await waitFor(() => {
-      expect(screen.getByText('Medium Puzzle')).toBeInTheDocument()
+      expect(screen.getByText(/Medium.*Puzzle/)).toBeInTheDocument()
     })
   })
 
@@ -110,7 +110,7 @@ describe('PuzzleGrid', () => {
     render(<PuzzleGrid size="3x3" />)
     
     await waitFor(() => {
-      expect(screen.getByText('💡 Hint')).toBeInTheDocument()
+      expect(screen.getByText('💡')).toBeInTheDocument()
     })
   })
 

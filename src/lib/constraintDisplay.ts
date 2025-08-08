@@ -12,6 +12,9 @@ export const CONSTRAINT_DISPLAY_NAMES: { [key: string]: string } = {
  * Get the display name for a constraint (shortened if needed for UI)
  */
 export function getConstraintDisplayName(constraint: string): string {
+  if (!constraint || typeof constraint !== 'string') {
+    return constraint || '';
+  }
   const normalized = constraint.trim();
   return CONSTRAINT_DISPLAY_NAMES[normalized] || constraint;
 }
@@ -20,5 +23,8 @@ export function getConstraintDisplayName(constraint: string): string {
  * Get the full constraint name for descriptions and internal use
  */
 export function getConstraintFullName(constraint: string): string {
+  if (!constraint || typeof constraint !== 'string') {
+    return constraint || '';
+  }
   return constraint.trim();
 }

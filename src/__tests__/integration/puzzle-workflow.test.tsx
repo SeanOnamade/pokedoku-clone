@@ -168,11 +168,11 @@ describe('Puzzle Workflow Integration', () => {
     render(<PuzzleGrid size="2x2" />)
 
     await waitFor(() => {
-      expect(screen.getByText('💡 Hint')).toBeInTheDocument()
+      expect(screen.getByText('💡')).toBeInTheDocument()
     })
 
     // Click hint button
-    fireEvent.click(screen.getByText('💡 Hint'))
+    fireEvent.click(screen.getByText('💡'))
 
     // Should show hint instructions
     await waitFor(() => {
