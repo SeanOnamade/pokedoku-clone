@@ -439,9 +439,9 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
 
       {/* Main Grid Section - Mobile: Bottom, Desktop: Left Side */}
       <div className="order-2 lg:order-1 flex-1">
-        <div className="grid-container">
-          {/* Puzzle Info */}
-          <div className="flex justify-between items-center mb-4">
+      <div className="grid-container">
+        {/* Puzzle Info */}
+        <div className="flex justify-between items-center mb-4">
             <div className="relative" ref={difficultyRef}>
               <button
                 onClick={() => setShowDifficultySelector(!showDifficultySelector)}
@@ -492,127 +492,127 @@ export default function PuzzleGrid({ size }: PuzzleGridProps) {
                 </div>
               )}
             </div>
-            
-            <div className="flex space-x-2">
-              <button
-                onClick={() => handleHint()}
-                disabled={puzzleLoading || isCompleted}
+          
+          <div className="flex space-x-2">
+            <button
+              onClick={() => handleHint()}
+              disabled={puzzleLoading || isCompleted}
                 className={`px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed min-w-[60px] sm:min-w-[80px] ${
-                  hintMode 
-                    ? 'bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white animate-pulse'
-                    : 'bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white'
-                }`}
-              >
+                hintMode 
+                  ? 'bg-gradient-to-r from-green-500 to-teal-500 hover:from-green-600 hover:to-teal-600 text-white animate-pulse'
+                  : 'bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600 text-white'
+              }`}
+            >
                 💡 <span className="hidden sm:inline">{hintMode ? 'Select a cell' : 'Hint'}</span>
-              </button>
-              
-              <button
-                onClick={() => {
-                  const generatePuzzle = async () => {
-                    setPuzzleLoading(true);
-                    setCurrentPuzzle(null); // Clear current puzzle first
-                    try {
-                      // Add timeout protection (increased for complex puzzles)
-                      const timeoutPromise = new Promise<never>((_, reject) => 
-                        setTimeout(() => reject(new Error('New puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
-                      );
-                      
+            </button>
+            
+            <button
+              onClick={() => {
+                const generatePuzzle = async () => {
+                  setPuzzleLoading(true);
+                  setCurrentPuzzle(null); // Clear current puzzle first
+                  try {
+                    // Add timeout protection (increased for complex puzzles)
+                    const timeoutPromise = new Promise<never>((_, reject) => 
+                      setTimeout(() => reject(new Error('New puzzle generation timeout')), 30000) // Increased for 1010 Pokemon
+                    );
+                    
                       const puzzlePromise = puzzleGenerator.generateRandomPuzzle(size, currentDifficulty, (attempt) => {
-                        // console.log('New puzzle generation attempt:', attempt);
-                        setGenerationAttempts(attempt);
-                      });
-                      const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
-                      
-                      setCurrentPuzzle(puzzle);
-                      console.log('Generated new puzzle:', puzzle);
-                    } catch (error) {
-                      console.error('Failed to generate new puzzle:', error);
-                      // Use fallback on timeout or error
-                      setCurrentPuzzle({
-                        gridSize: size,
-                        constraints: mockConstraints[size],
-                        difficulty: 'medium'
-                      });
-                    } finally {
-                      setPuzzleLoading(false);
-                    }
-                  };
-                  generatePuzzle();
-                }}
-                disabled={puzzleLoading}
+                      // console.log('New puzzle generation attempt:', attempt);
+                      setGenerationAttempts(attempt);
+                    });
+                    const puzzle = await Promise.race([puzzlePromise, timeoutPromise]);
+                    
+                    setCurrentPuzzle(puzzle);
+                    console.log('Generated new puzzle:', puzzle);
+                  } catch (error) {
+                    console.error('Failed to generate new puzzle:', error);
+                    // Use fallback on timeout or error
+                    setCurrentPuzzle({
+                      gridSize: size,
+                      constraints: mockConstraints[size],
+                      difficulty: 'medium'
+                    });
+                  } finally {
+                    setPuzzleLoading(false);
+                  }
+                };
+                generatePuzzle();
+              }}
+              disabled={puzzleLoading}
                 className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-all transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed min-w-[60px] sm:min-w-[100px]"
-              >
+            >
                 <span className="sm:hidden">New</span>
                 <span className="hidden sm:inline">New Puzzle</span>
-              </button>
-            </div>
+            </button>
           </div>
+        </div>
 
-          {/* Hint Display */}
-          {showHint && (
-            <div className="mb-4 p-3 bg-yellow-100 border border-yellow-300 rounded-lg text-center">
-              <p className="text-yellow-800 font-medium">{showHint}</p>
-            </div>
-          )}
+        {/* Hint Display */}
+        {showHint && (
+          <div className="mb-4 p-3 bg-yellow-100 border border-yellow-300 rounded-lg text-center">
+            <p className="text-yellow-800 font-medium">{showHint}</p>
+          </div>
+        )}
 
-          {/* Column Constraints */}
+        {/* Column Constraints */}
           <div className="flex mb-4 sm:mb-6">
             <div className="w-16 sm:w-20 md:w-24 lg:w-28 mr-2 sm:mr-4"></div> {/* Empty corner */}
-            {currentPuzzle.constraints.columns.map((constraint, index) => (
+          {currentPuzzle.constraints.columns.map((constraint, index) => (
               <div key={index} className="constraint-col mx-1 sm:mx-1">
                 <ConstraintPopup constraint={constraint}>
-                  <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
+              <span className={`constraint-label ${typeColors[constraint] || 'bg-slate-500'}`}>
                     {getConstraintDisplayName(constraint)}
-                  </span>
+              </span>
                 </ConstraintPopup>
-              </div>
-            ))}
-          </div>
+            </div>
+          ))}
+        </div>
 
-          {/* Grid with Row Constraints */}
-          <div className="flex flex-col">
-            {grid.map((row, rowIndex) => (
+        {/* Grid with Row Constraints */}
+        <div className="flex flex-col">
+          {grid.map((row, rowIndex) => (
               <div key={rowIndex} className="flex items-center mb-2 sm:mb-3">
-                {/* Row Constraint */}
-                <div className="constraint-row">
+              {/* Row Constraint */}
+              <div className="constraint-row">
                   <ConstraintPopup constraint={currentPuzzle.constraints.rows[rowIndex]}>
-                    <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
+                <span className={`constraint-label ${typeColors[currentPuzzle.constraints.rows[rowIndex]] || 'bg-slate-500'}`}>
                       {getConstraintDisplayName(currentPuzzle.constraints.rows[rowIndex])}
-                    </span>
+                </span>
                   </ConstraintPopup>
-                </div>
-                
-                {/* Grid Cells */}
-                {row.map((cell, colIndex) => (
-                  <button
-                    key={colIndex}
-                    className={`grid-cell mx-1 sm:mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
-                    onClick={() => handleCellClick(rowIndex, colIndex)}
-                    aria-label={cell.pokemon ? `Cell filled with ${cell.pokemon.name}` : 'Empty cell'}
-                  >
-                    {cell.pokemon ? (
-                      <div className="flex flex-col items-center">
-                        {cell.pokemon.sprite_url && (
-                          <img
-                            src={cell.pokemon.sprite_url}
-                            alt={cell.pokemon.name}
-                            className="pokemon-sprite"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        )}
-                        <span className="pokemon-name">
-                          {cell.pokemon.name}
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="text-slate-400 text-3xl font-light">?</div>
-                    )}
-                  </button>
-                ))}
               </div>
-            ))}
+              
+              {/* Grid Cells */}
+              {row.map((cell, colIndex) => (
+                <button
+                  key={colIndex}
+                    className={`grid-cell mx-1 sm:mx-1 ${cell.isSelected ? 'selected' : ''} ${cell.pokemon ? 'filled' : ''}`}
+                  onClick={() => handleCellClick(rowIndex, colIndex)}
+                  aria-label={cell.pokemon ? `Cell filled with ${cell.pokemon.name}` : 'Empty cell'}
+                >
+                  {cell.pokemon ? (
+                    <div className="flex flex-col items-center">
+                      {cell.pokemon.sprite_url && (
+                        <img
+                          src={cell.pokemon.sprite_url}
+                          alt={cell.pokemon.name}
+                          className="pokemon-sprite"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      )}
+                      <span className="pokemon-name">
+                        {cell.pokemon.name}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="text-slate-400 text-3xl font-light">?</div>
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
           </div>
           
           {/* Difficulty Analysis Bar */}
