@@ -31,11 +31,6 @@ export interface Pokemon {
   base_stat_total?: number;
 }
 
-export interface GridCell {
-  pokemon: Pokemon | null;
-  isSelected: boolean;
-}
-
 export interface Constraint {
   type: 'pokemon_type' | 'region' | 'generation' | 'evolution_stage' | 'stat' | 'physical_trait' | 'ability' | 'special_category' | 'mechanics';
   value: string;
@@ -75,4 +70,9 @@ export interface PokemonGuess {
   pokemon_id: number;
   is_correct: boolean;
   timestamp: Date;
+}
+
+export interface GridCell {
+  pokemon: Pokemon | null;
+  isSelected: boolean;
 }

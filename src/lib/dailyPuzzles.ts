@@ -12,6 +12,18 @@ import { supabase } from './supabase';
 import { generateRandomPuzzle } from './puzzleGenerator';
 import { type Puzzle, type GridCell } from '@/types';
 
+// Helper function to convert difficulty level to numeric score
+function getDifficultyScore(difficulty: string | number): number {
+  if (typeof difficulty === 'number') return difficulty;
+  
+  switch (difficulty) {
+    case 'easy': return 0.3;
+    case 'medium': return 0.5;
+    case 'hard': return 0.8;
+    default: return 0.5;
+  }
+}
+
 // Types for daily puzzle system
 export interface DailyPuzzle {
   id: number;
@@ -27,7 +39,7 @@ export interface DailyPuzzle {
     medium: number;
     hard: number;
   };
-  puzzle_data?: Puzzle;
+  puzzle_data: any; // Store the generated puzzle data
 }
 
 export interface DailyPuzzleAttempt {
@@ -213,15 +225,16 @@ export async function generateDailyPuzzle(
   
   try {
     // Generate puzzle using existing system
-    const puzzle = await generateRandomPuzzle(gridSize, difficultyTarget);
-    generationAttempts = 1; // Single attempt (the function handles retries internally)
-    fallbackUsed = false; // Assume no fallback for now
+    const result = await generateRandomPuzzle(gridSize, difficultyTarget);
+    generationAttempts = 1; // We don't track attempts in this context
+    fallbackUsed = false; // We don't track fallback usage in this context
     
-    if (!puzzle) {
+    if (!result) {
       console.error('Failed to generate puzzle');
       return null;
     }
 
+    const puzzle = result;
     const generationTime = Date.now() - startTime;
 
     // Prepare data for database
@@ -233,20 +246,23 @@ export async function generateDailyPuzzle(
         rowConstraints: puzzle.constraints.rows,
         colConstraints: puzzle.constraints.columns
       },
-      difficulty_score: typeof puzzle.difficulty === 'string' ? 
-        (puzzle.difficulty === 'easy' ? 0.3 : puzzle.difficulty === 'medium' ? 0.5 : 0.8) : 
-        puzzle.difficulty,
-      difficulty_breakdown: {
-        easy: puzzle.difficulty === 'easy' ? 1.0 : 0.0,
-        medium: puzzle.difficulty === 'medium' ? 1.0 : 0.0,
-        hard: puzzle.difficulty === 'hard' ? 1.0 : 0.0
-      }
+      difficulty_score: getDifficultyScore(puzzle.difficulty),
+      difficulty_breakdown: { easy: 0, medium: 0, hard: 0 },
+      puzzle_data: puzzle
     };
 
     // Save to database
     const { data, error } = await supabase
       .from('daily_puzzles')
-      .insert(puzzleData)
+      .insert({
+        date,
+        grid_size: gridSize,
+        constraints_data: puzzleData.constraints_data,
+        solutions: puzzle.solution || {},
+        difficulty_score: getDifficultyScore(puzzle.difficulty),
+        difficulty_breakdown: { easy: 0, medium: 0, hard: 0 },
+        puzzle_data: puzzle
+      })
       .select()
       .single();
 
@@ -279,7 +295,7 @@ export async function generateDailyPuzzle(
     console.error('Failed to generate daily puzzle:', error);
     
     // Save failed generation stats
-    const { error: statsError } = await supabase
+    await supabase
       .from('puzzle_generation_stats')
       .insert({
         date,
@@ -290,10 +306,6 @@ export async function generateDailyPuzzle(
         difficulty_target: difficultyTarget,
         difficulty_achieved: 0
       });
-    
-    if (statsError) {
-      console.error('Error saving generation stats:', statsError);
-    }
     
     return null;
   }

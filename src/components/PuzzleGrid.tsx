@@ -476,31 +476,28 @@ export default function PuzzleGrid({
             <p className="text-xs text-slate-500 mb-3 sm:mb-4">
               Each cell needs a Pokémon that satisfies both requirements!
             </p>
-            {/* Only show stats in non-daily mode (daily mode has its own stats display) */}
-            {!isDailyMode && (
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm">
-                <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
-                  <p className="font-bold text-slate-800">Guesses</p>
-                  <p className="text-lg sm:text-xl font-bold text-blue-600">{guessCount}</p>
-                </div>
-                <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
-                  <p className="font-bold text-slate-800">Time</p>
-                  <p className="text-lg sm:text-xl font-bold text-purple-600 whitespace-nowrap tabular-nums">
-                    {(() => {
-                      const totalSeconds = Math.max(0, Math.floor((currentTime - startTime) / 1000));
-                      const minutes = Math.floor(totalSeconds / 60);
-                      const seconds = totalSeconds % 60;
-                      const formattedSeconds = seconds.toString().padStart(2, '0');
-                      return minutes > 0 ? `${minutes}m ${formattedSeconds}s` : `${totalSeconds}s`;
-                    })()}
-                  </p>
-                </div>
-                <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
-                  <p className="font-bold text-slate-800">Hints</p>
-                  <p className="text-lg sm:text-xl font-bold text-yellow-600">{hintsUsed}</p>
-                </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 text-xs sm:text-sm">
+              <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
+                <p className="font-bold text-slate-800">Guesses</p>
+                <p className="text-lg sm:text-xl font-bold text-blue-600">{guessCount}</p>
               </div>
-            )}
+              <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
+                <p className="font-bold text-slate-800">Time</p>
+                <p className="text-lg sm:text-xl font-bold text-purple-600 whitespace-nowrap tabular-nums">
+                  {(() => {
+                    const totalSeconds = Math.max(0, Math.floor((currentTime - startTime) / 1000));
+                    const minutes = Math.floor(totalSeconds / 60);
+                    const seconds = totalSeconds % 60;
+                    const formattedSeconds = seconds.toString().padStart(2, '0');
+                    return minutes > 0 ? `${minutes}m ${formattedSeconds}s` : `${totalSeconds}s`;
+                  })()}
+                </p>
+              </div>
+              <div className="bg-slate-50 rounded-lg p-2 sm:p-3">
+                <p className="font-bold text-slate-800">Hints</p>
+                <p className="text-lg sm:text-xl font-bold text-yellow-600">{hintsUsed}</p>
+              </div>
+            </div>
           </div>
         </div>
       )}

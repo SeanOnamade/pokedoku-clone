@@ -21,7 +21,7 @@ import {
   type DailyPuzzleAttempt
 } from '@/lib/dailyPuzzles';
 import { type GridCell } from '@/types';
-import { Clock, Trophy, Flame, Target, Calendar } from 'lucide-react';
+import { Trophy, Calendar } from 'lucide-react';
 
 interface DailyPuzzleModeProps {
   gridSize: '2x2' | '3x3' | '4x4';
@@ -211,9 +211,7 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
     );
   }
 
-  const currentElapsedTime = userAttempt?.is_completed 
-    ? userAttempt.completion_time || 0
-    : Math.floor((currentTime - startTime) / 1000);
+
 
   return (
     <div className="max-w-6xl mx-auto p-4">
@@ -230,36 +228,7 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
           <div className="w-20" /> {/* Spacer for centering */}
         </div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-lg p-3 border text-center">
-            <Clock className="w-5 h-5 text-blue-500 mx-auto mb-1" />
-            <p className="text-sm text-gray-600">Time</p>
-            <p className="font-bold text-lg">{formatTime(currentElapsedTime)}</p>
-          </div>
 
-          <div className="bg-white rounded-lg p-3 border text-center">
-            <Target className="w-5 h-5 text-purple-500 mx-auto mb-1" />
-            <p className="text-sm text-gray-600">Hints Used</p>
-            <p className="font-bold text-lg">{hintsUsed}</p>
-          </div>
-
-          {userStats && (
-            <>
-              <div className="bg-white rounded-lg p-3 border text-center">
-                <Flame className="w-5 h-5 text-orange-500 mx-auto mb-1" />
-                <p className="text-sm text-gray-600">Streak</p>
-                <p className="font-bold text-lg">{userStats.currentStreak}</p>
-              </div>
-
-              <div className="bg-white rounded-lg p-3 border text-center">
-                <Trophy className="w-5 h-5 text-yellow-500 mx-auto mb-1" />
-                <p className="text-sm text-gray-600">Best Score</p>
-                <p className="font-bold text-lg">{userStats.bestScore}</p>
-              </div>
-            </>
-          )}
-        </div>
 
         {/* Completion Status */}
         {userAttempt?.is_completed && (
