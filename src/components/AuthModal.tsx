@@ -161,7 +161,11 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
           {!isResetPassword && (
             <>
               <button
-                onClick={() => setIsSignUp(!isSignUp)}
+                onClick={() => {
+                  setIsSignUp(!isSignUp);
+                  setError('');
+                  setSuccess('');
+                }}
                 className="text-blue-500 hover:text-blue-600 text-sm block w-full"
               >
                 {isSignUp 
