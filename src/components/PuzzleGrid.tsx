@@ -7,7 +7,7 @@ import ConstraintPopup from './ConstraintPopup';
 import { puzzleGenerator, GeneratedPuzzle } from '@/lib/puzzleGenerator';
 import { ConstraintEngine } from '@/lib/constraints';
 import { getAllPokemon, convertSupabasePokemonToPokemon } from '@/lib/supabase';
-import { DifficultyLevel } from '@/lib/difficultySystem';
+import { DifficultyLevel, DifficultyAnalyzer, PuzzleDifficultyAnalysis } from '@/lib/difficultySystem';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
 import { RotateCcw } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -79,6 +79,7 @@ export default function PuzzleGrid({
   const [generationAttempts, setGenerationAttempts] = useState(0); // Track puzzle generation attempts
   const [currentDifficulty, setCurrentDifficulty] = useState<DifficultyLevel>(settings.defaultDifficulty);
   const [showDifficultySelector, setShowDifficultySelector] = useState(false);
+  const [difficultyAnalysis, setDifficultyAnalysis] = useState<PuzzleDifficultyAnalysis | null>(null);
   const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
   const difficultyRef = useRef<HTMLDivElement>(null);
 
@@ -169,6 +170,21 @@ export default function PuzzleGrid({
       
       console.log('Generated puzzle:', puzzle);
       setCurrentPuzzle(puzzle);
+      
+      // Calculate difficulty analysis for the generated puzzle
+      try {
+        const allPokemon = await getAllPokemon();
+        const pokemonData = allPokemon.map(convertSupabasePokemonToPokemon);
+        const analysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+          puzzle.constraints.rows, 
+          puzzle.constraints.columns, 
+          pokemonData
+        );
+        setDifficultyAnalysis(analysis);
+      } catch (analysisError) {
+        console.error('Failed to analyze puzzle difficulty:', analysisError);
+        setDifficultyAnalysis(null);
+      }
     } catch (error) {
       console.error('Failed to generate puzzle:', error);
       // Don't show the fallback puzzle automatically - let the user decide
@@ -444,7 +460,8 @@ export default function PuzzleGrid({
   }
 
   return (
-    <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 max-w-7xl mx-auto w-full">
+    <div className="w-full">
+      <div className="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-6 sm:gap-8 max-w-7xl mx-auto w-full">
       {/* Sidebar - How to Play */}
       <div className="order-1 lg:order-2 w-full lg:w-80 lg:flex-shrink-0 lg:self-center">
         <div className="p-4 sm:p-6 bg-white rounded-xl sm:rounded-2xl shadow-lg border border-slate-200 text-center" style={{
@@ -512,14 +529,11 @@ export default function PuzzleGrid({
                   onMouseEnter={() => setShowDifficultyInfo(true)}
                   onMouseLeave={() => setShowDifficultyInfo(false)}
                   className={`px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white transition-all hover:scale-105 ${
-                    (typeof currentPuzzle.difficulty === 'string' ? currentPuzzle.difficulty : getDifficultyLabel(currentPuzzle.difficulty || 0.5)).toLowerCase() === 'easy' ? 'bg-green-500 hover:bg-green-600' :
-                    (typeof currentPuzzle.difficulty === 'string' ? currentPuzzle.difficulty : getDifficultyLabel(currentPuzzle.difficulty || 0.5)).toLowerCase() === 'medium' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-red-500 hover:bg-red-600'
+                    currentDifficulty === 'easy' ? 'bg-green-500 hover:bg-green-600' :
+                    currentDifficulty === 'medium' ? 'bg-yellow-500 hover:bg-yellow-600' : 'bg-red-500 hover:bg-red-600'
                   }`}
                 >
-                  {typeof currentPuzzle.difficulty === 'string' 
-                    ? currentPuzzle.difficulty.charAt(0).toUpperCase() + currentPuzzle.difficulty.slice(1) 
-                    : getDifficultyLabel(currentPuzzle.difficulty || 0.5)
-                  } Puzzle ▼
+                  {currentDifficulty.charAt(0).toUpperCase() + currentDifficulty.slice(1)} Puzzle ▼
                 </button>
               ) : (
                 <button
@@ -667,6 +681,120 @@ export default function PuzzleGrid({
           </div>
         </div>
       </div>
+      </div>
+
+      {/* Difficulty Analysis - Below Grid */}
+      {difficultyAnalysis && !isDailyMode && (
+        <div className="mt-6 max-w-4xl mx-auto px-4">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <h4 className="text-sm font-semibold text-slate-800" style={{ color: 'var(--text-primary)' }}>
+                Difficulty Analysis
+              </h4>
+              <button
+                onClick={() => setShowDifficultyInfo(!showDifficultyInfo)}
+                className="w-5 h-5 bg-gray-100 hover:bg-gray-200 rounded-full flex items-center justify-center text-gray-500 hover:text-gray-700 transition-colors"
+                title="How difficulty is calculated"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/>
+                </svg>
+              </button>
+            </div>
+              <div className="text-right">
+                <span className="text-sm font-medium text-slate-600" style={{ color: 'var(--text-secondary)' }}>
+                  {Math.round((difficultyAnalysis.averageCellDifficulty / 6) * 100)}% difficulty
+                </span>
+                <div className="text-xs text-slate-500" style={{ color: 'var(--text-tertiary)' }}>
+                  {difficultyAnalysis.averageCellDifficulty.toFixed(1)} / 6 avg cell difficulty
+                </div>
+              </div>
+          </div>
+          
+          {/* Difficulty Bar */}
+          <div className="mb-3">
+            <div className="flex justify-between text-xs text-slate-500 mb-1" style={{ color: 'var(--text-tertiary)' }}>
+              <span>Easy</span>
+              <span>Medium</span>
+              <span>Hard</span>
+            </div>
+            <div className="h-3 bg-slate-200 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+              <div 
+                className="h-full rounded-full transition-all duration-500"
+                style={{ 
+                  width: `${Math.min(100, (difficultyAnalysis.averageCellDifficulty / 6) * 100)}%`,
+                  backgroundColor: (() => {
+                    const easyCells = difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty <= 2).length;
+                    const mediumCells = difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty > 2 && cell.difficulty <= 4).length;
+                    const hardCells = difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty > 4).length;
+                    const totalCells = easyCells + mediumCells + hardCells;
+                    
+                    if (totalCells === 0) return '#10b981'; // Default green
+                    
+                    // Calculate weighted color based on cell distribution
+                    const easyWeight = easyCells / totalCells;
+                    const mediumWeight = mediumCells / totalCells;
+                    const hardWeight = hardCells / totalCells;
+                    
+                    // RGB values for better color mixing (blue -> purple -> red)
+                    const easyColor = [59, 130, 246];    // blue-500 (cool, calm)
+                    const mediumColor = [147, 51, 234];  // purple-600 (transition)  
+                    const hardColor = [239, 68, 68];     // red-500 (danger)
+                    
+                    // Blend colors based on weights
+                    const r = Math.round(easyColor[0] * easyWeight + mediumColor[0] * mediumWeight + hardColor[0] * hardWeight);
+                    const g = Math.round(easyColor[1] * easyWeight + mediumColor[1] * mediumWeight + hardColor[1] * hardWeight);
+                    const b = Math.round(easyColor[2] * easyWeight + mediumColor[2] * mediumWeight + hardColor[2] * hardWeight);
+                    
+                    return `rgb(${r}, ${g}, ${b})`;
+                  })()
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Cell Breakdown */}
+          <div className="grid grid-cols-3 gap-4 text-center text-sm">
+            <div>
+              <div className="font-bold text-lg text-blue-500">
+                {difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty <= 2).length}
+              </div>
+              <div className="text-slate-500" style={{ color: 'var(--text-tertiary)' }}>Easy Cells</div>
+            </div>
+            <div>
+              <div className="font-bold text-lg text-purple-600">
+                {difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty > 2 && cell.difficulty <= 4).length}
+              </div>
+              <div className="text-slate-500" style={{ color: 'var(--text-tertiary)' }}>Medium Cells</div>
+            </div>
+            <div>
+              <div className="font-bold text-lg text-red-600">
+                {difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty > 4).length}
+              </div>
+              <div className="text-slate-500" style={{ color: 'var(--text-tertiary)' }}>Hard Cells</div>
+            </div>
+          </div>
+
+          {/* Expandable Explanation */}
+          {showDifficultyInfo && (
+            <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200" style={{ 
+              backgroundColor: 'var(--bg-tertiary)',
+              borderColor: 'var(--border-secondary)'
+            }}>
+              <h5 className="text-sm font-medium text-slate-700 mb-2" style={{ color: 'var(--text-primary)' }}>
+                How Difficulty is Calculated
+              </h5>
+                              <ul className="text-sm text-slate-600 space-y-1" style={{ color: 'var(--text-secondary)' }}>
+                  <li>• Each cell is analyzed for how many Pokémon satisfy both constraints</li>
+                  <li>• <strong>Easy:</strong> 15+ Pokémon available (difficulty score 1-2)</li>
+                  <li>• <strong>Medium:</strong> 5-14 Pokémon available (difficulty score 3-4)</li>
+                  <li>• <strong>Hard:</strong> 1-4 Pokémon available (difficulty score 5+)</li>
+                  <li>• The percentage shows average difficulty across all cells (out of max difficulty 6)</li>
+                </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Completion Celebration */}
       {isCompleted && (
