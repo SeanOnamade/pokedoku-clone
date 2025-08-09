@@ -62,9 +62,15 @@ export function calculatePerformancePercentage(factors: ScoringFactors): number 
   const wrongGuessPenalty = factors.wrongGuesses * 5; // 5% penalty per wrong guess
 
   // Overall performance percentage (weighted)
+  // Base performance from efficiency (max 80%)
+  const basePerformance = (guessEfficiency * 0.4) + (timeEfficiency * 0.4);
+  
+  // Speed bonus for completing faster than ideal (up to 20% bonus)
+  const speedBonus = Math.max(0, Math.min(20, (idealTime - factors.completionTime) / idealTime * 20));
+  
   return Math.max(0, 
-    (guessEfficiency * 0.4) +      // 40% weight on guess efficiency
-    (timeEfficiency * 0.4) +       // 40% weight on time efficiency  
+    basePerformance +              // Base efficiency (max 80%)
+    speedBonus +                   // Speed bonus (up to 20%)
     -hintPenalty +                 // Subtract hint penalties
     -wrongGuessPenalty             // Subtract wrong guess penalties
   );
@@ -93,22 +99,28 @@ function calculatePerformanceGrade(factors: ScoringFactors): ScoreBreakdown['gra
   const wrongGuessPenalty = factors.wrongGuesses * 5; // 5% penalty per wrong guess
 
   // Overall performance percentage (weighted)
+  // Base performance from efficiency (max 80%)
+  const basePerformance = (guessEfficiency * 0.4) + (timeEfficiency * 0.4);
+  
+  // Speed bonus for completing faster than ideal (up to 20% bonus)
+  const speedBonus = Math.max(0, Math.min(20, (idealTime - factors.completionTime) / idealTime * 20));
+  
   const performanceScore = Math.max(0, 
-    (guessEfficiency * 0.4) +      // 40% weight on guess efficiency
-    (timeEfficiency * 0.4) +       // 40% weight on time efficiency  
+    basePerformance +              // Base efficiency (max 80%)
+    speedBonus +                   // Speed bonus (up to 20%)
     -hintPenalty +                 // Subtract hint penalties
     -wrongGuessPenalty             // Subtract wrong guess penalties
   );
 
   // Grade thresholds (same for all modes)
-  if (isPerfectGame && performanceScore >= 95) return 'S+';
-  else if (performanceScore >= 90) return 'S';
-  else if (performanceScore >= 85) return 'A+';
-  else if (performanceScore >= 75) return 'A';
-  else if (performanceScore >= 65) return 'B+';
-  else if (performanceScore >= 55) return 'B';
-  else if (performanceScore >= 45) return 'C+';
-  else if (performanceScore >= 35) return 'C';
+  if (isPerfectGame && performanceScore >= 90) return 'S+'; // Achievable with speed bonus
+  else if (performanceScore >= 85) return 'S';
+  else if (performanceScore >= 75) return 'A+';
+  else if (performanceScore >= 65) return 'A';
+  else if (performanceScore >= 55) return 'B+';
+  else if (performanceScore >= 45) return 'B';
+  else if (performanceScore >= 35) return 'C+';
+  else if (performanceScore >= 25) return 'C';
   else return 'D';
 }
 
