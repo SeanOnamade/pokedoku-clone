@@ -976,16 +976,26 @@ export default function PuzzleGrid({
                         <div className="text-xs space-y-1">
                           <div className="flex justify-between">
                             <span><strong>S+:</strong> Perfect game + 90%+ performance</span>
-                            {completionScoreBreakdown.perfectGameBonus > 0 && completionTime && Math.round(calculatePerformancePercentage({
-                              gridSize: size,
-                              totalGuesses: guessCount,
-                              wrongGuesses,
-                              hintsUsed,
-                              completionTime: Math.floor(completionTime / 1000),
-                              isHardMode: settings.hardGuessingMode
-                            })) >= 90 ? 
-                            <span className="text-green-600">✅</span> : 
-                            <span className="text-orange-500">❌</span>}
+                            {(() => {
+                              const isPerfectGame = completionScoreBreakdown.perfectGameBonus > 0;
+                              const performance = completionTime ? Math.round(calculatePerformancePercentage({
+                                gridSize: size,
+                                totalGuesses: guessCount,
+                                wrongGuesses,
+                                hintsUsed,
+                                completionTime: Math.floor(completionTime / 1000),
+                                isHardMode: settings.hardGuessingMode
+                              })) : 0;
+                              const hasRequiredPerformance = performance >= 90;
+                              
+                              if (isPerfectGame && hasRequiredPerformance) {
+                                return <span className="text-green-600">✅</span>;
+                              } else if (isPerfectGame && !hasRequiredPerformance) {
+                                return <span className="text-yellow-500" title={`Perfect game achieved! Need ${90 - performance}% more performance for S+`}>⚡</span>;
+                              } else {
+                                return <span className="text-orange-500">❌</span>;
+                              }
+                            })()}
                           </div>
                           <div className="flex justify-between">
                             <span><strong>S:</strong> 85%+ performance</span>
