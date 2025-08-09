@@ -353,8 +353,12 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
             ← Back
           </Button>
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Daily Puzzle</h1>
-            <p className="text-sm text-gray-600 dark:text-gray-300">{formatDate(dailyPuzzle.date)}</p>
+            <h1 className="text-2xl font-bold text-gray-800 dark:text-white" style={{ color: 'var(--text-primary)' }}>
+              Daily Puzzle
+            </h1>
+            <p className="text-sm text-gray-600 dark:text-gray-300" style={{ color: 'var(--text-secondary)' }}>
+              {formatDate(dailyPuzzle.date)}
+            </p>
           </div>
           <div className="w-20" /> {/* Spacer for centering */}
         </div>
@@ -393,7 +397,6 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       {/* Additional Info */}
       <div className="mt-6 text-center text-sm text-gray-500">
         <p>
-          Difficulty: {Math.round(dailyPuzzle.difficulty_score * 100)}% • 
           Grid Size: {gridSize} • 
           Daily puzzles reset at midnight UTC
         </p>

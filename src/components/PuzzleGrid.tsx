@@ -102,6 +102,25 @@ export default function PuzzleGrid({
         },
         difficulty: getDifficultyLevel(providedPuzzle.difficulty || 0.5)
       });
+      
+      // Calculate difficulty analysis for the provided puzzle
+      const calculateDailyPuzzleAnalysis = async () => {
+        try {
+          const allPokemon = await getAllPokemon();
+          const pokemonData = allPokemon.map(convertSupabasePokemonToPokemon);
+          const analysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+            providedPuzzle.rowConstraints,
+            providedPuzzle.colConstraints,
+            pokemonData
+          );
+          setDifficultyAnalysis(analysis);
+        } catch (analysisError) {
+          console.error('Failed to analyze daily puzzle difficulty:', analysisError);
+          setDifficultyAnalysis(null);
+        }
+      };
+      
+      calculateDailyPuzzleAnalysis();
       setPuzzleLoading(false);
     } else {
       // Generate new random puzzle with current difficulty preference
@@ -684,7 +703,7 @@ export default function PuzzleGrid({
       </div>
 
       {/* Difficulty Analysis - Below Grid */}
-      {difficultyAnalysis && !isDailyMode && (
+      {difficultyAnalysis && (
         <div className="mt-6 max-w-4xl mx-auto px-4">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
