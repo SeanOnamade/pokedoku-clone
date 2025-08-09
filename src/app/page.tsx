@@ -6,15 +6,26 @@ import { DailyPuzzleMode } from '@/components/DailyPuzzleMode';
 import Header from '@/components/Header';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { isDatabasePopulated } from '@/lib/supabase';
+import { useSettings } from '@/contexts/SettingsContext';
 import { Calendar, Shuffle } from 'lucide-react';
 
 type GameMode = 'random' | 'daily';
 
 export default function Home() {
-  const [gridSize, setGridSize] = useState<'2x2' | '3x3' | '4x4'>('3x3');
+  const { settings } = useSettings();
+  const [gridSize, setGridSize] = useState<'2x2' | '3x3' | '4x4'>(settings.defaultGridSize);
   const [gameMode, setGameMode] = useState<GameMode>('random');
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [dbReady, setDbReady] = useState(false);
+
+  // Update grid size when settings change (only if not overridden by user)
+  useEffect(() => {
+    // Only apply default if user hasn't explicitly changed it
+    // This prevents settings changes from overriding user's current selection
+    if (gridSize === settings.defaultGridSize) {
+      setGridSize(settings.defaultGridSize);
+    }
+  }, [settings.defaultGridSize]);
 
   // Check database status on app load
   useEffect(() => {
@@ -42,18 +53,18 @@ export default function Home() {
   // Show loading screen while checking database
   if (isAppLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)' }}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <h3 className="text-xl font-bold text-slate-800 mb-2">Loading Pokédoku...</h3>
-          <p className="text-slate-600">Initializing puzzle database</p>
+          <h3 className="text-xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Loading Pokédoku...</h3>
+          <p style={{ color: 'var(--text-secondary)' }}>Initializing puzzle database</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50">
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <Header />
       <main className="px-3 sm:px-4 py-6 sm:py-8">
         <div className="max-w-5xl mx-auto w-full">
@@ -69,14 +80,23 @@ export default function Home() {
 
         {/* Game Mode Selector */}
         <div className="flex justify-center mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg border border-slate-200 flex">
+          <div className="rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg flex" style={{
+            backgroundColor: 'var(--bg-secondary)',
+            borderColor: 'var(--border-secondary)',
+            border: '1px solid',
+            boxShadow: 'var(--shadow-lg)'
+          }}>
             <button
               onClick={() => setGameMode('random')}
               className={`px-4 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 flex items-center justify-center gap-2 flex-1 ${
                 gameMode === 'random'
                   ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
-                  : 'text-slate-700 hover:bg-slate-100 hover:transform hover:scale-102'
+                  : 'hover:transform hover:scale-102'
               }`}
+              style={gameMode !== 'random' ? {
+                color: 'var(--text-secondary)',
+                backgroundColor: 'transparent'
+              } : {}}
             >
               <Shuffle className="w-4 h-4" />
               Random Puzzle
@@ -86,8 +106,12 @@ export default function Home() {
               className={`px-4 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 flex items-center justify-center gap-2 flex-1 ${
                 gameMode === 'daily'
                   ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
-                  : 'text-slate-700 hover:bg-slate-100 hover:transform hover:scale-102'
+                  : 'hover:transform hover:scale-102'
               }`}
+              style={gameMode !== 'daily' ? {
+                color: 'var(--text-secondary)',
+                backgroundColor: 'transparent'
+              } : {}}
             >
               <Calendar className="w-4 h-4" />
               Daily Puzzle
@@ -97,7 +121,12 @@ export default function Home() {
 
         {/* Grid Size Selector */}
         <div className="flex justify-center mb-6 sm:mb-8">
-          <div className="bg-white rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg border border-slate-200">
+          <div className="rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-lg" style={{
+            backgroundColor: 'var(--bg-secondary)',
+            borderColor: 'var(--border-secondary)',
+            border: '1px solid',
+            boxShadow: 'var(--shadow-lg)'
+          }}>
             {(['2x2', '3x3', '4x4'] as const).map((size) => (
               <button
                 key={size}
@@ -105,8 +134,12 @@ export default function Home() {
                 className={`px-3 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 ${
                   gridSize === size
                     ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
-                    : 'text-slate-700 hover:bg-slate-100 hover:transform hover:scale-102'
+                    : 'hover:transform hover:scale-102'
                 }`}
+                style={gridSize !== size ? {
+                  color: 'var(--text-secondary)',
+                  backgroundColor: 'transparent'
+                } : {}}
               >
                 {size.toUpperCase()}
               </button>

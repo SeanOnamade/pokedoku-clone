@@ -167,9 +167,9 @@ describe('PuzzleGrid', () => {
     
     render(<PuzzleGrid size="3x3" />)
     
-    // Should still render something even if generation fails
+    // Should show error state
     await waitFor(() => {
-      expect(screen.getByText('How to Play')).toBeInTheDocument()
+      expect(screen.getByText('Failed to generate puzzle')).toBeInTheDocument()
     }, { timeout: 5000 })
   })
 

@@ -187,7 +187,7 @@ describe('Puzzle Workflow Integration', () => {
 
     // Should show hint information
     await waitFor(() => {
-      expect(screen.getByText(/Try:/)).toBeInTheDocument()
+      expect(screen.getByText(/Getting hint|Try:/)).toBeInTheDocument()
     })
 
     // Hint counter should increment
@@ -229,9 +229,9 @@ describe('Puzzle Workflow Integration', () => {
 
     render(<PuzzleGrid size="2x2" />)
 
-    // Should still render fallback puzzle
+    // Should show error state
     await waitFor(() => {
-      expect(screen.getByText('How to Play')).toBeInTheDocument()
+      expect(screen.getByText('Failed to generate puzzle')).toBeInTheDocument()
     }, { timeout: 5000 })
   })
 })

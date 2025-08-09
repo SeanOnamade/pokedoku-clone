@@ -2,27 +2,95 @@
 @tailwind components;
 @tailwind utilities;
 
+/* CSS Variables for Theme System */
+:root {
+  /* Light theme colors */
+  --bg-primary: #f8fafc;          /* slate-50 */
+  --bg-secondary: #ffffff;        /* white */
+  --bg-tertiary: #f1f5f9;         /* slate-100 */
+  --text-primary: #0f172a;        /* slate-900 */
+  --text-secondary: #475569;      /* slate-600 */
+  --text-tertiary: #64748b;       /* slate-500 */
+  --border-primary: #cbd5e1;      /* slate-300 */
+  --border-secondary: #e2e8f0;    /* slate-200 */
+  --border-hover: #94a3b8;        /* slate-400 */
+  
+  /* Interactive states */
+  --color-selected: #dbeafe;      /* blue-50 */
+  --border-selected: #3b82f6;     /* blue-500 */
+  --ring-selected: #bfdbfe;       /* blue-200 */
+  --color-filled: #dcfce7;        /* green-50 */
+  --border-filled: #4ade80;       /* green-400 */
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+}
+
+/* Dark theme colors */
+[data-theme="dark"] {
+  --bg-primary: #0f172a;          /* slate-900 */
+  --bg-secondary: #1e293b;        /* slate-800 */
+  --bg-tertiary: #334155;         /* slate-700 */
+  --text-primary: #f8fafc;        /* slate-50 */
+  --text-secondary: #cbd5e1;      /* slate-300 */
+  --text-tertiary: #94a3b8;       /* slate-400 */
+  --border-primary: #475569;      /* slate-600 */
+  --border-secondary: #64748b;    /* slate-500 */
+  --border-hover: #cbd5e1;        /* slate-300 */
+  
+  /* Interactive states - adjusted for dark mode */
+  --color-selected: #1e3a8a;      /* blue-800 */
+  --border-selected: #60a5fa;     /* blue-400 */
+  --ring-selected: #1d4ed8;       /* blue-700 */
+  --color-filled: #166534;        /* green-800 */
+  --border-filled: #22c55e;       /* green-500 */
+  
+  /* Dark mode shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -2px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.3), 0 8px 10px -6px rgb(0 0 0 / 0.3);
+}
+
 @layer base {
   html {
     @apply h-full;
   }
   
   body {
-    @apply h-full bg-slate-50 text-slate-900;
+    @apply h-full transition-colors duration-200;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 }
 
 @layer components {
   .grid-cell {
-    @apply w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 border-2 sm:border-4 border-slate-300 rounded-lg sm:rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all hover:border-slate-400 hover:shadow-md bg-white shadow-sm;
+    @apply w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 lg:w-28 lg:h-28 border-2 sm:border-4 rounded-lg sm:rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all hover:shadow-md;
+    background-color: var(--bg-secondary);
+    border-color: var(--border-primary);
+    box-shadow: var(--shadow-sm);
+  }
+  
+  .grid-cell:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
   }
   
   .grid-cell.selected {
-    @apply border-blue-500 bg-blue-50 shadow-lg ring-2 ring-blue-200;
+    background-color: var(--color-selected);
+    border-color: var(--border-selected);
+    box-shadow: var(--shadow-lg);
+    ring-width: 2px;
+    ring-color: var(--ring-selected);
   }
   
   .grid-cell.filled {
-    @apply border-green-400 bg-green-50;
+    background-color: var(--color-filled);
+    border-color: var(--border-filled);
   }
   
   .constraint-label {
@@ -34,7 +102,8 @@
   }
   
   .pokemon-name {
-    @apply text-[10px] sm:text-xs font-medium text-slate-700 mt-0.5 sm:mt-1 text-center leading-tight;
+    @apply text-[10px] sm:text-xs font-medium mt-0.5 sm:mt-1 text-center leading-tight;
+    color: var(--text-secondary);
   }
   
   .game-header {
@@ -42,7 +111,10 @@
   }
   
   .grid-container {
-    @apply bg-white rounded-xl sm:rounded-2xl shadow-xl p-4 sm:p-6 border border-slate-200;
+    @apply rounded-xl sm:rounded-2xl p-4 sm:p-6;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-secondary);
+    box-shadow: var(--shadow-xl);
   }
   
   .constraint-row {
@@ -51,5 +123,39 @@
   
   .constraint-col {
     @apply flex items-center justify-center w-16 sm:w-20 md:w-24 lg:w-28 h-10 sm:h-12 mb-2;
+  }
+  
+  /* Settings Modal Styles */
+  .settings-modal {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border-secondary);
+    box-shadow: var(--shadow-xl);
+  }
+  
+  .settings-tab {
+    color: var(--text-secondary);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+  }
+  
+  .settings-tab:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+  }
+  
+  .settings-tab.active {
+    color: var(--text-primary);
+    border-bottom-color: #3b82f6; /* blue-500 */
+  }
+  
+  .settings-input {
+    background-color: var(--bg-primary);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
+  }
+  
+  .settings-input:focus {
+    border-color: #3b82f6; /* blue-500 */
+    ring-color: #bfdbfe; /* blue-200 */
   }
 }

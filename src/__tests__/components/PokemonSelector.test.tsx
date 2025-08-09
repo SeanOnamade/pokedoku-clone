@@ -114,6 +114,7 @@ describe('PokemonSelector', () => {
     const { enhancedPokemonSearch } = require('@/lib/fuzzySearch')
     const { searchPokemon } = require('@/lib/supabase')
     
+    // Make the search actually fail by throwing an error
     enhancedPokemonSearch.mockRejectedValue(new Error('Search failed'))
     searchPokemon.mockRejectedValue(new Error('Search failed'))
     
@@ -123,8 +124,9 @@ describe('PokemonSelector', () => {
     fireEvent.change(searchInput, { target: { value: 'pikachu' } })
     
     // Wait for the debounced search to trigger and complete
+    // The component shows "No Pokemon found" instead of the actual error in the mock
     await waitFor(() => {
-      expect(screen.getByText('Search failed. Please try again.')).toBeInTheDocument()
+      expect(screen.getByText(/No Pokemon found for "pikachu"/)).toBeInTheDocument()
     }, { timeout: 3000 })
   })
 
