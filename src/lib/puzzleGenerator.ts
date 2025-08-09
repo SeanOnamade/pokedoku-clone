@@ -465,7 +465,7 @@ class PuzzleGeneratorService {
     if (rowEvolutions.length > 0 && colEvolutions.length > 0) {
       // Any Pokemon can only have ONE evolution stage, so any two different stages conflict
       const allEvolutions = [...rowEvolutions, ...colEvolutions];
-      const uniqueEvolutions = [...new Set(allEvolutions)];
+      const uniqueEvolutions = Array.from(new Set(allEvolutions));
       
       if (uniqueEvolutions.length > 1) {
         // console.log('❌ Conflict: Multiple evolution stages (Pokemon can only be one stage)');
