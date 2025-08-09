@@ -93,6 +93,7 @@ export default function PuzzleGrid({
   const [difficultyAnalysis, setDifficultyAnalysis] = useState<PuzzleDifficultyAnalysis | null>(null);
   const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
   const [completionScoreBreakdown, setCompletionScoreBreakdown] = useState<ScoreBreakdown | null>(null);
+  const [showGradeExplanation, setShowGradeExplanation] = useState(false);
   const difficultyRef = useRef<HTMLDivElement>(null);
 
   // Update difficulty when settings change (only for random puzzles)
@@ -226,6 +227,7 @@ export default function PuzzleGrid({
 
   const handleReplayClick = () => {
     setCompletionScoreBreakdown(null); // Clear score breakdown when replaying
+    setShowGradeExplanation(false); // Reset explanation state
     
     if (isDailyMode && onReplay) {
       // For daily puzzles, use the provided replay function
@@ -260,6 +262,7 @@ export default function PuzzleGrid({
   
   const handleCloseCompletionModal = () => {
     setCompletionScoreBreakdown(null);
+    setShowGradeExplanation(false); // Reset explanation state
     // Note: Don't change isCompleted state - just hide the modal
   };
 
@@ -904,7 +907,7 @@ export default function PuzzleGrid({
                   {completionScoreBreakdown.finalScore.toLocaleString()}
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400">
-                  out of {completionScoreBreakdown.maxPossibleScore.toLocaleString()} possible
+                  points earned
                 </div>
               </div>
 
@@ -938,19 +941,32 @@ export default function PuzzleGrid({
 
               {/* Performance Grade Explanation */}
               <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-600">
-                <h4 className="font-bold mb-3">Grade Explanation:</h4>
-                <div className="text-sm space-y-2" style={{ color: 'var(--text-secondary)' }}>
-                  <p><strong>Fair grading:</strong> Based on performance efficiency, not raw score</p>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div>• <strong>Guess efficiency:</strong> 40%</div>
-                    <div>• <strong>Time efficiency:</strong> 40%</div>
-                    <div>• <strong>Hint penalty:</strong> -10% each</div>
-                    <div>• <strong>Wrong guess penalty:</strong> -5% each</div>
+                <button
+                  onClick={() => setShowGradeExplanation(!showGradeExplanation)}
+                  className="flex items-center justify-between w-full text-left font-bold mb-3 hover:opacity-80 transition-opacity"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  <span>Grade Explanation</span>
+                  <span className="text-lg transform transition-transform" style={{ 
+                    transform: showGradeExplanation ? 'rotate(180deg)' : 'rotate(0deg)' 
+                  }}>
+                    ▼
+                  </span>
+                </button>
+                {showGradeExplanation && (
+                  <div className="text-sm space-y-2" style={{ color: 'var(--text-secondary)' }}>
+                    <p><strong>Fair grading:</strong> Based on performance efficiency, not raw score</p>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div>• <strong>Guess efficiency:</strong> 40%</div>
+                      <div>• <strong>Time efficiency:</strong> 40%</div>
+                      <div>• <strong>Hint penalty:</strong> -10% each</div>
+                      <div>• <strong>Wrong guess penalty:</strong> -5% each</div>
+                    </div>
+                    <p className="text-xs mt-2">
+                      <strong>S+ requires perfect game:</strong> Optimal guesses + no hints + no wrong guesses
+                    </p>
                   </div>
-                  <p className="text-xs mt-2">
-                    <strong>S+ requires perfect game:</strong> Optimal guesses + no hints + no wrong guesses
-                  </p>
-                </div>
+                )}
               </div>
 
               {/* Score Breakdown */}
