@@ -9,6 +9,7 @@ import { ConstraintEngine } from '@/lib/constraints';
 import { getAllPokemon, convertSupabasePokemonToPokemon } from '@/lib/supabase';
 import { DifficultyLevel, DifficultyAnalyzer, PuzzleDifficultyAnalysis } from '@/lib/difficultySystem';
 import { calculatePuzzleScore, calculatePerformancePercentage, type ScoringFactors, type ScoreBreakdown, getGradeColor } from '@/lib/scoring';
+import { savePuzzleCompletion } from '@/lib/galleryService';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
 import { RotateCcw } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -111,8 +112,8 @@ export default function PuzzleGrid({
   useEffect(() => {
     if (providedPuzzle) {
       // Use the provided puzzle (from daily puzzle mode)
-      setCurrentPuzzle({
-        gridSize: size,
+        setCurrentPuzzle({
+          gridSize: size,
         constraints: {
           rows: providedPuzzle.rowConstraints,
           columns: providedPuzzle.colConstraints
@@ -141,7 +142,7 @@ export default function PuzzleGrid({
       setPuzzleLoading(false);
     } else {
       // Generate new random puzzle with current difficulty preference
-      generatePuzzle();
+    generatePuzzle();
     }
   }, [size, providedPuzzle, settings.defaultDifficulty]);
 
@@ -154,9 +155,9 @@ export default function PuzzleGrid({
       } else {
         // Create empty grid
         const emptyGrid: GridCell[][] = [];
-        for (let i = 0; i < gridDimension; i++) {
+    for (let i = 0; i < gridDimension; i++) {
           emptyGrid[i] = [];
-          for (let j = 0; j < gridDimension; j++) {
+      for (let j = 0; j < gridDimension; j++) {
             emptyGrid[i][j] = { pokemon: null, isSelected: false };
           }
         }
@@ -182,10 +183,10 @@ export default function PuzzleGrid({
   // Timer effect
   useEffect(() => {
     if (!isCompleted) {
-      const timer = setInterval(() => {
-        setCurrentTime(Date.now());
+    const timer = setInterval(() => {
+      setCurrentTime(Date.now());
       }, 100);
-      return () => clearInterval(timer);
+    return () => clearInterval(timer);
     }
   }, [isCompleted]);
 
@@ -272,18 +273,18 @@ export default function PuzzleGrid({
 
   const handleCellClick = (row: number, col: number) => {
     if (isCompleted || readonly) return; // Prevent interaction after completion or when readonly
-
+    
     // If hint mode is active, get hint for this cell immediately
     if (hintMode) {
       handleHint(row, col); // This will handle clearing hint mode
       return; // Don't update selection state in hint mode
     }
-
+    
     setSelectedCell([row, col]);
     setShowPokemonSelector(true);
   };
 
-  const handlePokemonSelect = (pokemon: Pokemon, isCorrect?: boolean) => {
+  const handlePokemonSelect = async (pokemon: Pokemon, isCorrect?: boolean) => {
     if (selectedCell) {
       const [row, col] = selectedCell;
       
@@ -291,14 +292,14 @@ export default function PuzzleGrid({
       const isPokemonAlreadyUsed = grid.some(gridRow =>
         gridRow.some(cell => cell.pokemon && cell.pokemon.id === pokemon.id)
       );
-
+      
       if (isPokemonAlreadyUsed) {
         // Better UX: Show a temporary message instead of alert
         setShowHint(`❌ ${pokemon.name} is already used! Choose a different Pokémon.`);
         setTimeout(() => setShowHint(null), 3000);
         return; // Prevent selection
       }
-
+      
       // Handle hard guessing mode wrong guesses
       if (settings.hardGuessingMode && isCorrect === false) {
         setWrongGuesses(prev => prev + 1);
@@ -310,11 +311,11 @@ export default function PuzzleGrid({
 
       // Create new grid with the selected Pokémon
       const newGrid = grid.map((gridRow, i) =>
-        gridRow.map((cell, j) => ({
-          ...cell,
-          pokemon: i === row && j === col ? pokemon : cell.pokemon,
-          isSelected: false
-        }))
+          gridRow.map((cell, j) => ({
+            ...cell,
+            pokemon: i === row && j === col ? pokemon : cell.pokemon,
+            isSelected: false
+          }))
       );
       
       setGrid(newGrid);
@@ -354,7 +355,7 @@ export default function PuzzleGrid({
         setCompletionScoreBreakdown(scoreBreakdown);
         
         if (onPuzzleComplete) {
-          // Pass comprehensive scoring data
+          // Pass comprehensive scoring data to external handler (e.g., daily puzzles)
           const scoringData = {
             grid: newGrid,
             completionTime: completionTimeSeconds,
@@ -365,6 +366,23 @@ export default function PuzzleGrid({
             isHardMode: settings.hardGuessingMode
           };
           onPuzzleComplete(scoringData);
+        } else if (!isDailyMode && currentPuzzle) {
+          // Save random puzzle completion to gallery
+          await savePuzzleCompletion({
+            puzzleType: 'random',
+            dailyPuzzleId: null,
+            gridSize: size,
+            completedGrid: newGrid,
+            rowConstraints: currentPuzzle.constraints.rows,
+            columnConstraints: currentPuzzle.constraints.columns,
+            completionTime: completionTimeMs,
+            score: scoreBreakdown.finalScore,
+            grade: scoreBreakdown.grade,
+            hintsUsed,
+            wrongGuesses,
+            difficultyScore: typeof currentPuzzle.difficulty === 'number' ? currentPuzzle.difficulty : 0.5,
+            scoringFactors,
+          });
         }
       }
     }
@@ -396,7 +414,7 @@ export default function PuzzleGrid({
         
         return satisfiesRow && satisfiesCol && !isAlreadyUsed;
       });
-
+      
       if (allValidPokemon.length > 0) {
         const randomValid = allValidPokemon[Math.floor(Math.random() * allValidPokemon.length)];
         return `💡 Try: ${randomValid.name.charAt(0).toUpperCase() + randomValid.name.slice(1)} (${randomValid.types.join('/')}) • ${allValidPokemon.length} valid options`;
@@ -518,9 +536,9 @@ export default function PuzzleGrid({
   }
 
   if (!currentPuzzle) {
-    return (
-      <div className="flex flex-col items-center">
-        <div className="grid-container">
+  return (
+    <div className="flex flex-col items-center">
+      <div className="grid-container">
           <div className="text-center py-8">
             <p className="text-slate-600 mb-4">Failed to generate puzzle</p>
             <button 
@@ -574,7 +592,7 @@ export default function PuzzleGrid({
           )}
           {!readonly && (
             <div className="mt-3 sm:mt-4">
-              <button
+            <button
                 onClick={handleReplayClick}
                 className="w-full px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-medium rounded-lg transition-colors duration-200 border border-gray-300 flex items-center justify-center gap-2"
                 title={isDailyMode ? "Restart today's puzzle with empty grid" : "Restart this puzzle with empty grid"}
@@ -610,7 +628,7 @@ export default function PuzzleGrid({
                   }`}
                 >
                   {currentDifficulty.charAt(0).toUpperCase() + currentDifficulty.slice(1)} Puzzle ▼
-                </button>
+            </button>
               ) : (
                 <button
                   className="px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm font-bold text-white transition-all cursor-default bg-yellow-500 hover:bg-yellow-600"
@@ -630,13 +648,13 @@ export default function PuzzleGrid({
                   boxShadow: 'var(--shadow-lg)'
                 }}>
                   {(['easy', 'medium', 'hard'] as DifficultyLevel[]).map((diff) => (
-                    <button
+            <button
                       key={diff}
-                      onClick={() => {
+              onClick={() => {
                         setCurrentDifficulty(diff);
                         setShowDifficultySelector(false);
-                        generatePuzzle();
-                      }}
+                generatePuzzle();
+              }}
                       className={`w-full text-left px-3 py-2 text-sm hover:bg-slate-50 first:rounded-t-lg last:rounded-b-lg ${
                         currentDifficulty === diff ? 'bg-slate-100 font-medium' : ''
                       }`}
@@ -646,11 +664,11 @@ export default function PuzzleGrid({
                       }}
                     >
                       {diff.charAt(0).toUpperCase() + diff.slice(1)}
-                    </button>
+            </button>
                   ))}
-                </div>
+          </div>
               )}
-            </div>
+        </div>
 
             {/* Action Buttons */}
             <div className="flex space-x-2">
@@ -684,16 +702,16 @@ export default function PuzzleGrid({
           {/* Column constraints */}
           <div className="flex mb-4 sm:mb-6">
             <div className="w-16 sm:w-20 md:w-24 lg:w-28 mr-2 sm:mr-4"></div>
-            {currentPuzzle.constraints.columns.map((constraint, index) => (
+          {currentPuzzle.constraints.columns.map((constraint, index) => (
               <div key={index} className="constraint-col mx-1 sm:mx-1">
                 <ConstraintPopup constraint={constraint}>
                   <span className={`constraint-label ${getConstraintColor(constraint, index)}`}>
                     {getConstraintDisplayName(constraint)}
-                  </span>
+              </span>
                 </ConstraintPopup>
-              </div>
-            ))}
-          </div>
+            </div>
+          ))}
+        </div>
 
           {/* Hint Display */}
           {showHint && (
@@ -709,23 +727,23 @@ export default function PuzzleGrid({
           )}
 
           {/* Grid */}
-          <div className="flex flex-col">
-            {grid.map((row, rowIndex) => (
+        <div className="flex flex-col">
+          {grid.map((row, rowIndex) => (
               <div key={rowIndex} className="flex items-center mb-2 sm:mb-3">
                 {/* Row constraint */}
-                <div className="constraint-row">
+              <div className="constraint-row">
                   <ConstraintPopup constraint={currentPuzzle.constraints.rows[rowIndex]}>
                     <span className={`constraint-label ${getConstraintColor(currentPuzzle.constraints.rows[rowIndex], rowIndex)}`}>
                       {getConstraintDisplayName(currentPuzzle.constraints.rows[rowIndex])}
-                    </span>
+                </span>
                   </ConstraintPopup>
-                </div>
-
+              </div>
+              
                 {/* Grid cells */}
-                {row.map((cell, colIndex) => (
-                  <button
-                    key={colIndex}
-                    onClick={() => handleCellClick(rowIndex, colIndex)}
+              {row.map((cell, colIndex) => (
+                <button
+                  key={colIndex}
+                  onClick={() => handleCellClick(rowIndex, colIndex)}
                     disabled={readonly}
                     className={`grid-cell mx-1 sm:mx-1 ${
                       selectedCell && selectedCell[0] === rowIndex && selectedCell[1] === colIndex 
@@ -735,28 +753,28 @@ export default function PuzzleGrid({
                           : ''
                     }`}
                     aria-label={cell.pokemon ? `${cell.pokemon.name}` : 'Empty cell'}
-                  >
-                    {cell.pokemon ? (
-                      <div className="flex flex-col items-center">
-                        <img 
+                >
+                  {cell.pokemon ? (
+                    <div className="flex flex-col items-center">
+                        <img
                           src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cell.pokemon.id}.png`}
                           alt={cell.pokemon.name}
                           className="pokemon-sprite"
                         />
-                        <span className="pokemon-name">
-                          {cell.pokemon.name}
-                        </span>
-                      </div>
-                    ) : (
+                      <span className="pokemon-name">
+                        {cell.pokemon.name}
+                      </span>
+                    </div>
+                  ) : (
                       <div className="text-slate-400 text-3xl font-light" style={{ color: 'var(--text-tertiary)' }}>?</div>
-                    )}
-                  </button>
-                ))}
-              </div>
-            ))}
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
           </div>
         </div>
-      </div>
+        </div>
       </div>
 
       {/* Difficulty Analysis - Below Grid */}
@@ -834,7 +852,7 @@ export default function PuzzleGrid({
             <div>
               <div className="font-bold text-lg text-blue-500">
                 {difficultyAnalysis.cellAnalyses.filter(cell => cell.difficulty <= 2).length}
-              </div>
+          </div>
               <div className="text-slate-500" style={{ color: 'var(--text-tertiary)' }}>Easy Cells</div>
             </div>
             <div>
@@ -956,7 +974,7 @@ export default function PuzzleGrid({
                   }}>
                     ▼
                   </span>
-                </button>
+          </button>
                                   {showGradeExplanation && (
                     <div className="text-sm space-y-3" style={{ color: 'var(--text-secondary)' }}>
                       {/* Current Performance Breakdown */}
@@ -967,7 +985,7 @@ export default function PuzzleGrid({
                           <div>• <strong>Time efficiency:</strong> {completionTime ? Math.round((idealTimes[size] / (completionTime / 1000)) * 100) : 0}%</div>
                           <div>• <strong>Hints used:</strong> {hintsUsed} (-{hintsUsed * 10}%)</div>
                           <div>• <strong>Wrong guesses:</strong> {wrongGuesses} (-{wrongGuesses * 5}%)</div>
-                        </div>
+        </div>
                       </div>
 
                       {/* Grade Requirements */}
@@ -1056,9 +1074,9 @@ export default function PuzzleGrid({
                       <p className="text-xs text-center opacity-75 pt-2 border-t border-slate-300 dark:border-slate-600">
                         <strong>Fair grading:</strong> Same scale for all grid sizes • Based on efficiency, not raw score
                       </p>
-                    </div>
+            </div>
                   )}
-              </div>
+            </div>
 
               {/* Score Breakdown */}
               <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-600">
@@ -1067,18 +1085,18 @@ export default function PuzzleGrid({
                   <div className="flex justify-between">
                     <span>Base Score:</span>
                     <span className="text-green-600">+{completionScoreBreakdown.baseScore.toLocaleString()}</span>
-                  </div>
+            </div>
                   {completionScoreBreakdown.difficultyBonus > 0 && (
                     <div className="flex justify-between">
                       <span>Difficulty Bonus:</span>
                       <span className="text-green-600">+{completionScoreBreakdown.difficultyBonus.toLocaleString()}</span>
-                    </div>
+          </div>
                   )}
                   {completionScoreBreakdown.timeBonus > 0 && (
                     <div className="flex justify-between">
                       <span>Time Bonus:</span>
                       <span className="text-green-600">+{completionScoreBreakdown.timeBonus.toLocaleString()}</span>
-                    </div>
+        </div>
                   )}
                   {completionScoreBreakdown.efficiencyBonus > 0 && (
                     <div className="flex justify-between">

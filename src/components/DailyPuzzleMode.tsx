@@ -22,6 +22,7 @@ import {
 import { calculatePuzzleScore, type ScoringFactors, type ScoreBreakdown } from '@/lib/scoring';
 import { PuzzleCompletionData } from './PuzzleGrid';
 import { type GridCell } from '@/types';
+import { savePuzzleCompletion } from '@/lib/galleryService';
 import { Trophy, Calendar } from 'lucide-react';
 
 interface DailyPuzzleModeProps {
@@ -254,6 +255,23 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
         
         // Store score breakdown for potential display
         console.log(`🎯 Final Score: ${scoreBreakdown.finalScore} (Grade: ${scoreBreakdown.grade})`);
+
+        // Save to gallery for authenticated users
+        await savePuzzleCompletion({
+          puzzleType: 'daily',
+          dailyPuzzleId: dailyPuzzle.id,
+          gridSize,
+          completedGrid: completionData.grid,
+          rowConstraints: dailyPuzzle.constraints_data?.rowConstraints || [],
+          columnConstraints: dailyPuzzle.constraints_data?.colConstraints || [],
+          completionTime: completionData.completionTime * 1000, // Convert to milliseconds
+          score: scoreBreakdown.finalScore,
+          grade: scoreBreakdown.grade,
+          hintsUsed: completionData.hintsUsed,
+          wrongGuesses: completionData.wrongGuesses,
+          difficultyScore: dailyPuzzle.difficulty_score,
+          scoringFactors,
+        });
       }
     } catch (error) {
       console.error('Error saving completion:', error);
