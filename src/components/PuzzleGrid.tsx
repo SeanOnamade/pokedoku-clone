@@ -9,6 +9,7 @@ import { ConstraintEngine } from '@/lib/constraints';
 import { pokeApiService } from '@/lib/pokeapi';
 import { DifficultyLevel } from '@/lib/difficultySystem';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
+import { RotateCcw } from 'lucide-react';
 
 // Interface for the puzzle data that PuzzleGrid expects
 interface DailyPuzzleData {
@@ -24,6 +25,7 @@ interface PuzzleGridProps {
   onGridChange?: (grid: GridCell[][]) => void;
   onPuzzleComplete?: (completedGrid: GridCell[][], time: number) => void;
   onHintUsed?: () => void;
+  onReplay?: () => void; // Function to restart puzzle with empty grid
   readonly?: boolean;
   isDailyMode?: boolean; // Disable difficulty and new puzzle controls
 }
@@ -110,6 +112,7 @@ export default function PuzzleGrid({
   onGridChange, 
   onPuzzleComplete, 
   onHintUsed, 
+  onReplay,
   readonly = false,
   isDailyMode = false
 }: PuzzleGridProps) {
@@ -257,8 +260,37 @@ export default function PuzzleGrid({
     }
   }, [showPokemonSelector]);
 
+  const handleReplayClick = () => {
+    if (onReplay) {
+      // For daily puzzles, use the provided replay function
+      onReplay();
+    } else {
+      // For random puzzles, reset the grid and generate a new puzzle
+      const emptyGrid: GridCell[][] = [];
+      for (let i = 0; i < gridDimension; i++) {
+        emptyGrid[i] = [];
+        for (let j = 0; j < gridDimension; j++) {
+          emptyGrid[i][j] = { pokemon: null, isSelected: false };
+        }
+      }
+      setGrid(emptyGrid);
+      setSelectedCell(null);
+      setGuessCount(0);
+      const now = Date.now();
+      setStartTime(now);
+      setCurrentTime(now);
+      setIsCompleted(false);
+      setCompletionTime(null);
+      setHintsUsed(0);
+      setShowHint(null);
+      setHintMode(false);
+      setPuzzleLoading(true);
+      // The useEffect will trigger new puzzle generation
+    }
+  };
+
   const handleCellClick = (row: number, col: number) => {
-    if (isCompleted) return; // Prevent interaction after completion
+    if (isCompleted || readonly) return; // Prevent interaction after completion or when readonly
     
     // If hint mode is active, get hint for this cell immediately
     if (hintMode) {
@@ -297,17 +329,22 @@ export default function PuzzleGrid({
         return; // Prevent selection
       }
       
-      setGrid(prevGrid => 
-        prevGrid.map((gridRow, i) =>
-          gridRow.map((cell, j) => ({
-            ...cell,
-            pokemon: i === row && j === col ? pokemon : cell.pokemon,
-            isSelected: false
-          }))
-        )
+      const newGrid = grid.map((gridRow, i) =>
+        gridRow.map((cell, j) => ({
+          ...cell,
+          pokemon: i === row && j === col ? pokemon : cell.pokemon,
+          isSelected: false
+        }))
       );
+      
+      setGrid(newGrid);
       setGuessCount(prev => prev + 1);
       setSelectedCell(null);
+      
+      // Notify parent component about the grid change
+      if (onGridChange) {
+        onGridChange(newGrid);
+      }
     }
   };
 
@@ -498,6 +535,20 @@ export default function PuzzleGrid({
                 <p className="text-lg sm:text-xl font-bold text-yellow-600">{hintsUsed}</p>
               </div>
             </div>
+            
+            {/* Replay Button */}
+            {!readonly && (
+              <div className="mt-3 sm:mt-4">
+                <button
+                  onClick={handleReplayClick}
+                  className="w-full px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-medium rounded-lg transition-colors duration-200 border border-gray-300 flex items-center justify-center gap-2"
+                  title={isDailyMode ? "Restart today's puzzle with empty grid" : "Restart this puzzle with empty grid"}
+                >
+                  <RotateCcw className="w-3 h-3 sm:w-4 sm:h-4" />
+                  {isDailyMode ? "Restart Daily Puzzle" : "Restart Puzzle"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

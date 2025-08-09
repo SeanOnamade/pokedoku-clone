@@ -32,6 +32,9 @@ export default function PokemonSelector({
   // Check if Supabase database is available and load Pokemon data
   useEffect(() => {
     const checkDatabase = async () => {
+      // Only load data when the selector is actually open
+      if (!isOpen) return;
+      
       const isPopulated = await isDatabasePopulated();
       setUseSupabase(isPopulated);
       
@@ -49,7 +52,7 @@ export default function PokemonSelector({
       }
     };
     checkDatabase();
-  }, []);
+  }, [isOpen]); // Add isOpen as dependency
 
   const [error, setError] = useState('');
   const [revealedPokemon, setRevealedPokemon] = useState<Set<number>>(new Set()); // Track revealed hints
@@ -279,7 +282,7 @@ export default function PokemonSelector({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 p-4">
       <div className="bg-white rounded-lg w-full max-w-2xl max-h-[80vh] overflow-hidden">
         {/* Header */}
         <div className="p-4 border-b">

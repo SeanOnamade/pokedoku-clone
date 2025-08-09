@@ -8,7 +8,7 @@
  * - Daily stats and streaks
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import PuzzleGrid from './PuzzleGrid';
 import { Button } from './ui/button';
 import { 
@@ -45,6 +45,9 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
   const [currentTime, setCurrentTime] = useState<number>(Date.now());
   const [hintsUsed, setHintsUsed] = useState(0);
 
+  // Current grid state ref for auto-saving
+  const currentGridRef = useRef<GridCell[][]>([]);
+
   // Timer for tracking completion time
   useEffect(() => {
     if (!userAttempt?.is_completed) {
@@ -54,6 +57,58 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       return () => clearInterval(timer);
     }
   }, [userAttempt?.is_completed]);
+
+  // Auto-save every 10 seconds
+  useEffect(() => {
+    if (!dailyPuzzle || userAttempt?.is_completed) return;
+
+    const autoSaveInterval = setInterval(async () => {
+      if (currentGridRef.current.length > 0) {
+        console.log('🔄 Auto-saving puzzle progress...');
+        await saveCurrentProgress();
+      }
+    }, 10000); // Save every 10 seconds
+
+    return () => clearInterval(autoSaveInterval);
+  }, [dailyPuzzle, userAttempt?.is_completed, hintsUsed]);
+
+  // Save on window beforeunload (navigation away, refresh, close)
+  useEffect(() => {
+    const handleBeforeUnload = async (event: BeforeUnloadEvent) => {
+      if (currentGridRef.current.length > 0 && !userAttempt?.is_completed) {
+        // Save progress before user leaves
+        await saveCurrentProgress();
+        console.log('💾 Saved progress before navigation');
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [dailyPuzzle, userAttempt?.is_completed, hintsUsed]);
+
+  // Save on visibility change (tab switch, minimize)
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.hidden && currentGridRef.current.length > 0 && !userAttempt?.is_completed) {
+        console.log('👁️ Tab hidden, saving progress...');
+        await saveCurrentProgress();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [dailyPuzzle, userAttempt?.is_completed, hintsUsed]);
+
+  // Save current progress before switching grid sizes
+  useEffect(() => {
+    return () => {
+      // Cleanup function - save progress when component unmounts or gridSize changes
+      if (currentGridRef.current.length > 0 && dailyPuzzle && !userAttempt?.is_completed) {
+        console.log('💾 Saving progress before grid size change...');
+        saveCurrentProgress();
+      }
+    };
+  }, [gridSize]);
 
   // Load today's puzzle and user's attempt
   useEffect(() => {
@@ -81,6 +136,13 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       const attempt = await getUserDailyAttempt(gridSize);
       setUserAttempt(attempt);
 
+      // Initialize the grid ref with the loaded grid state
+      if (attempt?.grid_state) {
+        currentGridRef.current = attempt.grid_state;
+      } else {
+        currentGridRef.current = [];
+      }
+
       // Set start time based on existing attempt or current time
       if (attempt) {
         setStartTime(new Date(attempt.started_at).getTime());
@@ -107,12 +169,34 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
     }
   };
 
+  const saveCurrentProgress = async () => {
+    if (!dailyPuzzle || currentGridRef.current.length === 0) return;
+
+    try {
+      await saveUserAttempt(
+        dailyPuzzle.id,
+        currentGridRef.current,
+        hintsUsed,
+        false, // not completed yet
+        undefined, // completion time
+        undefined, // score
+        gridSize
+      );
+    } catch (error) {
+      console.error('Error saving progress:', error);
+    }
+  };
+
   const handleGridChange = async (newGrid: GridCell[][]) => {
     if (!dailyPuzzle) return;
 
+    // Update the ref for auto-saving
+    currentGridRef.current = newGrid;
+
     try {
-      // Save progress automatically
-      await saveUserAttempt(
+      // Save progress immediately and synchronously
+      console.log('💾 Saving puzzle progress immediately...');
+      const savedAttempt = await saveUserAttempt(
         dailyPuzzle.id,
         newGrid,
         hintsUsed,
@@ -121,6 +205,12 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
         undefined, // score
         gridSize
       );
+      
+      if (savedAttempt) {
+        // Update the user attempt state to reflect the saved progress
+        setUserAttempt(savedAttempt);
+        console.log('✅ Progress saved successfully');
+      }
     } catch (error) {
       console.error('Error saving progress:', error);
     }
@@ -163,6 +253,37 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
     setHintsUsed(prev => prev + 1);
   };
 
+  const handleReplay = async () => {
+    if (!dailyPuzzle) return;
+
+    // Reset local state
+    setHintsUsed(0);
+    setStartTime(Date.now());
+    setCurrentTime(Date.now());
+    
+    // Clear the current grid ref
+    currentGridRef.current = [];
+    
+    // Clear saved progress by saving an empty grid
+    try {
+      await saveUserAttempt(
+        dailyPuzzle.id,
+        [], // empty grid
+        0, // reset hints
+        false, // not completed
+        undefined,
+        undefined,
+        gridSize
+      );
+      
+      // Reload the puzzle to refresh the grid
+      await loadDailyPuzzle();
+      console.log('🔄 Puzzle reset successfully');
+    } catch (error) {
+      console.error('Error resetting puzzle:', error);
+    }
+  };
+
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
@@ -182,6 +303,16 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       day: 'numeric'
     });
   };
+
+  // Memoize the puzzle object to prevent unnecessary re-renders
+  const memoizedPuzzle = useMemo(() => {
+    if (!dailyPuzzle) return undefined;
+    return {
+      rowConstraints: dailyPuzzle.constraints_data.rowConstraints,
+      colConstraints: dailyPuzzle.constraints_data.colConstraints,
+      difficulty: dailyPuzzle.difficulty_score
+    };
+  }, [dailyPuzzle]);
 
   if (loading) {
     return (
@@ -249,15 +380,12 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       {/* Puzzle Grid */}
       <PuzzleGrid
         size={gridSize}
-        puzzle={{
-          rowConstraints: dailyPuzzle.constraints_data.rowConstraints,
-          colConstraints: dailyPuzzle.constraints_data.colConstraints,
-          difficulty: dailyPuzzle.difficulty_score
-        }}
+        puzzle={memoizedPuzzle}
         initialGrid={userAttempt?.grid_state}
         onGridChange={handleGridChange}
         onPuzzleComplete={handlePuzzleComplete}
         onHintUsed={handleHintUsed}
+        onReplay={handleReplay}
         isDailyMode={true}
         readonly={userAttempt?.is_completed || false}
       />
