@@ -15,11 +15,12 @@ import {
   getTodaysPuzzle, 
   getUserDailyAttempt, 
   saveUserAttempt,
-  calculateDailyPuzzleScore,
   getUserDailyStats,
   type DailyPuzzle,
   type DailyPuzzleAttempt
 } from '@/lib/dailyPuzzles';
+import { calculatePuzzleScore, type ScoringFactors, type ScoreBreakdown } from '@/lib/scoring';
+import { PuzzleCompletionData } from './PuzzleGrid';
 import { type GridCell } from '@/types';
 import { Trophy, Calendar } from 'lucide-react';
 
@@ -216,26 +217,33 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
     }
   };
 
-  const handlePuzzleComplete = async (completedGrid: GridCell[][]) => {
+  const handlePuzzleComplete = async (completionData: PuzzleCompletionData) => {
     if (!dailyPuzzle) return;
 
-    const completionTime = Math.floor((currentTime - startTime) / 1000);
-    const score = calculateDailyPuzzleScore(
-      dailyPuzzle.difficulty_score,
-      completionTime,
-      hintsUsed,
-      gridSize
-    );
+    // Calculate comprehensive score using new scoring system
+    const scoringFactors: ScoringFactors = {
+      gridSize,
+      difficultyAnalysis: completionData.difficultyAnalysis,
+      difficultyScore: dailyPuzzle.difficulty_score, // fallback
+      totalGuesses: completionData.totalGuesses,
+      wrongGuesses: completionData.wrongGuesses,
+      hintsUsed: completionData.hintsUsed,
+      completionTime: completionData.completionTime,
+      isHardMode: completionData.isHardMode
+    };
+
+    const scoreBreakdown = calculatePuzzleScore(scoringFactors);
+    console.log('🏆 Score breakdown:', scoreBreakdown);
 
     try {
-      // Save completed attempt
+      // Save completed attempt with new score
       const savedAttempt = await saveUserAttempt(
         dailyPuzzle.id,
-        completedGrid,
-        hintsUsed,
+        completionData.grid,
+        completionData.hintsUsed,
         true, // completed
-        completionTime,
-        score,
+        completionData.completionTime,
+        scoreBreakdown.finalScore,
         gridSize
       );
 
@@ -243,6 +251,9 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
         setUserAttempt(savedAttempt);
         // Reload stats to reflect new completion
         loadUserStats();
+        
+        // Store score breakdown for potential display
+        console.log(`🎯 Final Score: ${scoreBreakdown.finalScore} (Grade: ${scoreBreakdown.grade})`);
       }
     } catch (error) {
       console.error('Error saving completion:', error);

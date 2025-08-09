@@ -8,6 +8,7 @@ import { puzzleGenerator, GeneratedPuzzle } from '@/lib/puzzleGenerator';
 import { ConstraintEngine } from '@/lib/constraints';
 import { getAllPokemon, convertSupabasePokemonToPokemon } from '@/lib/supabase';
 import { DifficultyLevel, DifficultyAnalyzer, PuzzleDifficultyAnalysis } from '@/lib/difficultySystem';
+import { calculatePuzzleScore, calculatePerformancePercentage, type ScoringFactors, type ScoreBreakdown, getGradeColor } from '@/lib/scoring';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
 import { RotateCcw } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -19,12 +20,22 @@ interface DailyPuzzleData {
   difficulty?: number | string;
 }
 
+export interface PuzzleCompletionData {
+  grid: GridCell[][];
+  completionTime: number; // in seconds
+  totalGuesses: number;
+  wrongGuesses: number;
+  hintsUsed: number;
+  difficultyAnalysis?: PuzzleDifficultyAnalysis | null;
+  isHardMode: boolean;
+}
+
 interface PuzzleGridProps {
   size: '2x2' | '3x3' | '4x4';
   puzzle?: DailyPuzzleData | null;
   initialGrid?: GridCell[][];
   onGridChange?: (grid: GridCell[][]) => void;
-  onPuzzleComplete?: (completedGrid: GridCell[][], time: number) => void;
+  onPuzzleComplete?: (data: PuzzleCompletionData) => void;
   onHintUsed?: () => void;
   onReplay?: () => void; // Function to restart puzzle with empty grid
   readonly?: boolean;
@@ -81,6 +92,7 @@ export default function PuzzleGrid({
   const [showDifficultySelector, setShowDifficultySelector] = useState(false);
   const [difficultyAnalysis, setDifficultyAnalysis] = useState<PuzzleDifficultyAnalysis | null>(null);
   const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
+  const [completionScoreBreakdown, setCompletionScoreBreakdown] = useState<ScoreBreakdown | null>(null);
   const difficultyRef = useRef<HTMLDivElement>(null);
 
   // Update difficulty when settings change (only for random puzzles)
@@ -213,10 +225,13 @@ export default function PuzzleGrid({
   };
 
   const handleReplayClick = () => {
-    if (onReplay) {
-      onReplay(); // For daily puzzles, use the provided replay function
+    setCompletionScoreBreakdown(null); // Clear score breakdown when replaying
+    
+    if (isDailyMode && onReplay) {
+      // For daily puzzles, use the provided replay function
+      onReplay();
     } else {
-      // For random puzzles, reset the grid and generate a new puzzle
+      // For random puzzles, reset everything and generate a new puzzle
       const emptyGrid: GridCell[][] = [];
       for (let i = 0; i < gridDimension; i++) {
         emptyGrid[i] = [];
@@ -227,6 +242,7 @@ export default function PuzzleGrid({
       setGrid(emptyGrid);
       setSelectedCell(null);
       setGuessCount(0);
+      setWrongGuesses(0);
       const now = Date.now();
       setStartTime(now);
       setCurrentTime(now);
@@ -235,9 +251,16 @@ export default function PuzzleGrid({
       setHintsUsed(0);
       setShowHint(null);
       setHintMode(false);
-      setPuzzleLoading(true);
-      // The useEffect will trigger new puzzle generation
+      setDifficultyAnalysis(null);
+      
+      // Generate new puzzle immediately
+      generatePuzzle();
     }
+  };
+  
+  const handleCloseCompletionModal = () => {
+    setCompletionScoreBreakdown(null);
+    // Note: Don't change isCompleted state - just hide the modal
   };
 
   const handleCellClick = (row: number, col: number) => {
@@ -304,10 +327,37 @@ export default function PuzzleGrid({
       
       if (isComplete) {
         const completionTimeMs = Date.now() - startTime;
+        const completionTimeSeconds = Math.floor(completionTimeMs / 1000);
         setCompletionTime(completionTimeMs);
         setIsCompleted(true);
+        
+        // Calculate score breakdown for display
+        const scoringFactors: ScoringFactors = {
+          gridSize: size,
+          difficultyAnalysis,
+          difficultyScore: typeof currentPuzzle?.difficulty === 'number' ? currentPuzzle.difficulty : 0.5,
+          totalGuesses: guessCount,
+          wrongGuesses,
+          hintsUsed,
+          completionTime: completionTimeSeconds,
+          isHardMode: settings.hardGuessingMode
+        };
+        
+        const scoreBreakdown = calculatePuzzleScore(scoringFactors);
+        setCompletionScoreBreakdown(scoreBreakdown);
+        
         if (onPuzzleComplete) {
-          onPuzzleComplete(newGrid, completionTimeMs);
+          // Pass comprehensive scoring data
+          const scoringData = {
+            grid: newGrid,
+            completionTime: completionTimeSeconds,
+            totalGuesses: guessCount,
+            wrongGuesses,
+            hintsUsed,
+            difficultyAnalysis,
+            isHardMode: settings.hardGuessingMode
+          };
+          onPuzzleComplete(scoringData);
         }
       }
     }
@@ -815,31 +865,159 @@ export default function PuzzleGrid({
         </div>
       )}
 
-      {/* Completion Celebration */}
-      {isCompleted && (
-        <div className="mt-8 p-8 bg-gradient-to-r from-green-400 via-emerald-500 to-teal-600 rounded-2xl shadow-2xl border border-green-300 max-w-md text-center text-white">
-          <div className="text-4xl mb-4">🎉</div>
-          <h3 className="text-2xl font-bold mb-4">Puzzle Completed!</h3>
-          <div className="space-y-2 text-lg">
-            <p className="bg-white/20 backdrop-blur-sm rounded-lg p-3">
-              <strong>Guesses:</strong> {guessCount}
-            </p>
-            <p className="bg-white/20 backdrop-blur-sm rounded-lg p-3">
-              <strong>Time:</strong> {completionTime ? formatTime(completionTime) : formatTime(elapsedTime)}
-            </p>
-            <p className="bg-white/20 backdrop-blur-sm rounded-lg p-3">
-              <strong>Hints Used:</strong> {hintsUsed}
-            </p>
-            <p className="text-sm text-green-100 mt-4">
-              Perfect score: Complete with {gridDimension * gridDimension} guesses and no hints!
-            </p>
+      {/* Completion Modal */}
+      {completionScoreBreakdown && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-green-400 via-emerald-500 to-teal-600 text-white p-6 rounded-t-2xl text-center relative">
+              <button
+                onClick={handleCloseCompletionModal}
+                className="absolute top-4 right-4 w-8 h-8 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-colors"
+              >
+                <span className="text-white text-lg leading-none">×</span>
+              </button>
+              <div className="text-4xl mb-2">🎉</div>
+              <h3 className="text-2xl font-bold mb-2">Puzzle Completed!</h3>
+              <div className={`inline-flex px-4 py-2 rounded-xl font-bold text-lg ${getGradeColor(completionScoreBreakdown.grade)}`}>
+                Grade: {completionScoreBreakdown.grade}
+              </div>
+              <div className="text-sm text-green-100 mt-2 opacity-90">
+                Performance: {Math.round(calculatePerformancePercentage({
+                  gridSize: size,
+                  difficultyAnalysis,
+                  difficultyScore: typeof currentPuzzle?.difficulty === 'number' ? currentPuzzle.difficulty : 0.5,
+                  totalGuesses: guessCount,
+                  wrongGuesses,
+                  hintsUsed,
+                  completionTime: Math.floor((completionTime || elapsedTime) / 1000),
+                  isHardMode: settings.hardGuessingMode
+                }))}% • Fair grading across all grid sizes
+              </div>
+            </div>
+
+            {/* Score Details */}
+            <div className="p-6 space-y-4" style={{ color: 'var(--text-primary)' }}>
+              {/* Final Score */}
+              <div className="text-center mb-6">
+                <div className="text-3xl font-bold text-green-600 dark:text-green-400">
+                  {completionScoreBreakdown.finalScore.toLocaleString()}
+                </div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">
+                  out of {completionScoreBreakdown.maxPossibleScore.toLocaleString()} possible
+                </div>
+              </div>
+
+              {/* Performance Stats */}
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="font-medium">Guesses:</span>
+                  <span>{guessCount}</span>
+                </div>
+                {settings.hardGuessingMode && wrongGuesses > 0 && (
+                  <div className="flex justify-between">
+                    <span className="font-medium">Wrong Guesses:</span>
+                    <span className="text-red-500">{wrongGuesses}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="font-medium">Time:</span>
+                  <span>{completionTime ? formatTime(completionTime) : formatTime(elapsedTime)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-medium">Hints Used:</span>
+                  <span>{hintsUsed}</span>
+                </div>
+                {settings.hardGuessingMode && (
+                  <div className="flex justify-between">
+                    <span className="font-medium">Hard Mode Bonus:</span>
+                    <span className="text-orange-500">+{completionScoreBreakdown.hardModeBonus.toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Performance Grade Explanation */}
+              <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-600">
+                <h4 className="font-bold mb-3">Grade Explanation:</h4>
+                <div className="text-sm space-y-2" style={{ color: 'var(--text-secondary)' }}>
+                  <p><strong>Fair grading:</strong> Based on performance efficiency, not raw score</p>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div>• <strong>Guess efficiency:</strong> 40%</div>
+                    <div>• <strong>Time efficiency:</strong> 40%</div>
+                    <div>• <strong>Hint penalty:</strong> -10% each</div>
+                    <div>• <strong>Wrong guess penalty:</strong> -5% each</div>
+                  </div>
+                  <p className="text-xs mt-2">
+                    <strong>S+ requires perfect game:</strong> Optimal guesses + no hints + no wrong guesses
+                  </p>
+                </div>
+              </div>
+
+              {/* Score Breakdown */}
+              <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-600">
+                <h4 className="font-bold mb-3">Score Breakdown:</h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Base Score:</span>
+                    <span className="text-green-600">+{completionScoreBreakdown.baseScore.toLocaleString()}</span>
+                  </div>
+                  {completionScoreBreakdown.difficultyBonus > 0 && (
+                    <div className="flex justify-between">
+                      <span>Difficulty Bonus:</span>
+                      <span className="text-green-600">+{completionScoreBreakdown.difficultyBonus.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {completionScoreBreakdown.timeBonus > 0 && (
+                    <div className="flex justify-between">
+                      <span>Time Bonus:</span>
+                      <span className="text-green-600">+{completionScoreBreakdown.timeBonus.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {completionScoreBreakdown.efficiencyBonus > 0 && (
+                    <div className="flex justify-between">
+                      <span>Efficiency Bonus:</span>
+                      <span className="text-green-600">+{completionScoreBreakdown.efficiencyBonus.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {completionScoreBreakdown.perfectGameBonus > 0 && (
+                    <div className="flex justify-between">
+                      <span>Perfect Game Bonus:</span>
+                      <span className="text-yellow-600">+{completionScoreBreakdown.perfectGameBonus.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {completionScoreBreakdown.wrongGuessPenalty > 0 && (
+                    <div className="flex justify-between">
+                      <span>Wrong Guess Penalty:</span>
+                      <span className="text-red-600">-{completionScoreBreakdown.wrongGuessPenalty.toLocaleString()}</span>
+                    </div>
+                  )}
+                  {completionScoreBreakdown.hintPenalty > 0 && (
+                    <div className="flex justify-between">
+                      <span>Hint Penalty:</span>
+                      <span className="text-red-600">-{completionScoreBreakdown.hintPenalty.toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-600 flex gap-3">
+                <button
+                  onClick={handleReplayClick}
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-xl font-bold transition-colors"
+                >
+                  Play Again
+                </button>
+                <button
+                  onClick={handleCloseCompletionModal}
+                  className="px-4 py-3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 rounded-xl font-medium transition-colors"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
-          <button
-            onClick={handleReplayClick}
-            className="mt-6 bg-white text-green-600 px-6 py-3 rounded-xl font-bold hover:bg-green-50 transition-all transform hover:scale-105 shadow-lg"
-          >
-            Play Again
-          </button>
         </div>
       )}
 
