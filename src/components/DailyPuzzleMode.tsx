@@ -330,8 +330,8 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       <div className="text-center py-8">
         <div className="mb-6">
           <Calendar className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-gray-800 mb-2">Daily Puzzle Unavailable</h2>
-          <p className="text-gray-600 mb-6">
+          <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">Daily Puzzle Unavailable</h2>
+          <p className="text-gray-600 dark:text-gray-300 mb-6">
             {error || `No daily puzzle is available for ${gridSize} today.`}
           </p>
         </div>
@@ -353,8 +353,8 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
             ← Back
           </Button>
           <div className="text-center">
-            <h1 className="text-2xl font-bold text-gray-800">Daily Puzzle</h1>
-            <p className="text-sm text-gray-600">{formatDate(dailyPuzzle.date)}</p>
+            <h1 className="text-2xl font-bold text-gray-800 dark:text-white">Daily Puzzle</h1>
+            <p className="text-sm text-gray-600 dark:text-gray-300">{formatDate(dailyPuzzle.date)}</p>
           </div>
           <div className="w-20" /> {/* Spacer for centering */}
         </div>
