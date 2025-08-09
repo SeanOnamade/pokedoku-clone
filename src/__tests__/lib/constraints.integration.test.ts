@@ -27,7 +27,11 @@ const mockPokemons: Pokemon[] = [
     stats: { hp: 35, attack: 55, defense: 40, special_attack: 50, special_defense: 50, speed: 90 },
     evolution_chain_id: 10,
     hidden_ability: 'lightning-rod',
-    color: 'yellow'
+    color: 'yellow',
+    height: 4,
+    weight: 60,
+    abilities: ['static'],
+    sprite_url: 'https://example.com/pikachu.png'
   },
   {
     id: 6,
@@ -46,7 +50,11 @@ const mockPokemons: Pokemon[] = [
     stats: { hp: 78, attack: 84, defense: 78, special_attack: 109, special_defense: 85, speed: 100 },
     evolution_chain_id: 1,
     hidden_ability: 'solar-power',
-    color: 'red'
+    color: 'red',
+    height: 17,
+    weight: 905,
+    abilities: ['blaze'],
+    sprite_url: 'https://example.com/charizard.png'
   },
   {
     id: 150,
@@ -65,7 +73,11 @@ const mockPokemons: Pokemon[] = [
     stats: { hp: 106, attack: 110, defense: 90, special_attack: 154, special_defense: 90, speed: 130 },
     evolution_chain_id: 150,
     hidden_ability: 'unnerve',
-    color: 'purple'
+    color: 'purple',
+    height: 20,
+    weight: 1220,
+    abilities: ['pressure'],
+    sprite_url: 'https://example.com/mewtwo.png'
   },
   {
     id: 445,
@@ -84,7 +96,11 @@ const mockPokemons: Pokemon[] = [
     stats: { hp: 108, attack: 130, defense: 95, special_attack: 80, special_defense: 85, speed: 102 },
     evolution_chain_id: 443,
     hidden_ability: 'rough-skin',
-    color: 'blue'
+    color: 'blue',
+    height: 19,
+    weight: 950,
+    abilities: ['sand-veil'],
+    sprite_url: 'https://example.com/garchomp.png'
   }
 ];
 
