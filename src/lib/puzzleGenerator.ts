@@ -458,18 +458,17 @@ class PuzzleGeneratorService {
     }
     
 
-    // 4. Evolution stage conflicts: Basic can't be with First/Second/Final (they're mutually exclusive)
+    // 4. Evolution stage conflicts: All evolution stages are mutually exclusive
     const rowEvolutions = rows.filter(r => ['Basic', 'First', 'Second', 'Final'].includes(r));
     const colEvolutions = columns.filter(c => ['Basic', 'First', 'Second', 'Final'].includes(c));
     
     if (rowEvolutions.length > 0 && colEvolutions.length > 0) {
-      // Allow only compatible evolution combinations (like First + Second is OK)
-      // But prevent Basic + any other evolution stage
-      const hasBasic = [...rowEvolutions, ...colEvolutions].includes('Basic');
-      const hasOtherEvolution = [...rowEvolutions, ...colEvolutions].some(e => e !== 'Basic');
+      // Any Pokemon can only have ONE evolution stage, so any two different stages conflict
+      const allEvolutions = [...rowEvolutions, ...colEvolutions];
+      const uniqueEvolutions = [...new Set(allEvolutions)];
       
-      if (hasBasic && hasOtherEvolution) {
-        // console.log('❌ Conflict: Basic evolution stage with other evolution stages');
+      if (uniqueEvolutions.length > 1) {
+        // console.log('❌ Conflict: Multiple evolution stages (Pokemon can only be one stage)');
         return true;
       }
     }
@@ -479,8 +478,10 @@ class PuzzleGeneratorService {
       ['Legendary', 'Mythical'], // A Pokemon can't be both Legendary and Mythical
       ['Baby', 'Legendary'],     // Baby Pokemon can't be Legendary
       ['Baby', 'Mythical'],      // Baby Pokemon can't be Mythical
+      ['Baby', 'Basic'],         // Baby Pokemon evolve past Basic stage
       ['Ultra-Beast', 'Legendary'], // Ultra-Beasts aren't Legendary
       ['Ultra-Beast', 'Mythical']   // Ultra-Beasts aren't Mythical
+      // Note: Ultra-Beast + Final IS allowed (Naganadel), Ultra-Beast + First IS allowed (Poipole)
     ];
     
     const allConstraints = [...rows, ...columns];

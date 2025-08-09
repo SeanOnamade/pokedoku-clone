@@ -39,10 +39,10 @@ describe('Puzzle Generator - Unit Tests', () => {
       expect(hasConflictingConstraints(['Basic'], ['Final'])).toBe(true);
       expect(hasConflictingConstraints(['First'], ['Basic'])).toBe(true);
       
-      // But non-Basic evolution stages can coexist
-      expect(hasConflictingConstraints(['First'], ['Second'])).toBe(false);
-      expect(hasConflictingConstraints(['Second'], ['Final'])).toBe(false);
-      expect(hasConflictingConstraints(['First'], ['Final'])).toBe(false);
+      // Other evolution stages also conflict (no Pokemon can be multiple stages)
+      expect(hasConflictingConstraints(['First'], ['Second'])).toBe(true);
+      expect(hasConflictingConstraints(['Second'], ['Final'])).toBe(true);
+      expect(hasConflictingConstraints(['First'], ['Final'])).toBe(true);
     });
 
     it('should allow single evolution stages', () => {
@@ -66,11 +66,17 @@ describe('Puzzle Generator - Unit Tests', () => {
       expect(hasConflictingConstraints(['Starter', 'Fossil'], [])).toBe(false);
     });
 
-    it('should allow compatible special categories', () => {
-      expect(hasConflictingConstraints(['Pseudo-Legendary', 'Final'], [])).toBe(false);
-      expect(hasConflictingConstraints(['Starter', 'Final'], [])).toBe(false);
-      expect(hasConflictingConstraints(['Baby', 'Basic'], [])).toBe(false);
-      expect(hasConflictingConstraints(['Ultra-Beast', 'Final'], [])).toBe(false);
+    it('should handle special category + evolution stage combinations', () => {
+      // These combinations should work (Pokemon exist that match both)
+      expect(hasConflictingConstraints(['Pseudo-Legendary', 'Final'], [])).toBe(false); // Salamence, Garchomp
+      expect(hasConflictingConstraints(['Starter', 'Final'], [])).toBe(false); // Charizard, Blastoise
+      
+      // Ultra-Beast evolution combinations (Poipole line)
+      expect(hasConflictingConstraints(['Ultra-Beast', 'First'], [])).toBe(false); // Poipole is Ultra-Beast + First
+      expect(hasConflictingConstraints(['Ultra-Beast', 'Final'], [])).toBe(false); // Naganadel is Ultra-Beast + Final
+      
+      // These combinations should conflict (impossible/no Pokemon exist)
+      expect(hasConflictingConstraints(['Baby', 'Basic'], [])).toBe(true); // Babies evolve past Basic
     });
 
     it('should allow type combinations', () => {
