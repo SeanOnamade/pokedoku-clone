@@ -94,6 +94,10 @@ export default function PuzzleGrid({
   const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
   const [completionScoreBreakdown, setCompletionScoreBreakdown] = useState<ScoreBreakdown | null>(null);
   const [showGradeExplanation, setShowGradeExplanation] = useState(false);
+  
+  // Grade explanation helper variables
+  const idealTimes = { '2x2': 30, '3x3': 90, '4x4': 180 } as const; // seconds
+  
   const difficultyRef = useRef<HTMLDivElement>(null);
 
   // Update difficulty when settings change (only for random puzzles)
@@ -953,20 +957,97 @@ export default function PuzzleGrid({
                     ▼
                   </span>
                 </button>
-                {showGradeExplanation && (
-                  <div className="text-sm space-y-2" style={{ color: 'var(--text-secondary)' }}>
-                    <p><strong>Fair grading:</strong> Based on performance efficiency, not raw score</p>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div>• <strong>Guess efficiency:</strong> 40%</div>
-                      <div>• <strong>Time efficiency:</strong> 40%</div>
-                      <div>• <strong>Hint penalty:</strong> -10% each</div>
-                      <div>• <strong>Wrong guess penalty:</strong> -5% each</div>
+                                  {showGradeExplanation && (
+                    <div className="text-sm space-y-3" style={{ color: 'var(--text-secondary)' }}>
+                      {/* Current Performance Breakdown */}
+                      <div className="bg-slate-100 dark:bg-slate-700 p-3 rounded-lg">
+                        <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Your Performance:</p>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div>• <strong>Guess efficiency:</strong> {Math.round((Math.min(gridDimension * gridDimension, guessCount) / guessCount) * 100)}%</div>
+                          <div>• <strong>Time efficiency:</strong> {completionTime ? Math.round((idealTimes[size] / (completionTime / 1000)) * 100) : 0}%</div>
+                          <div>• <strong>Hints used:</strong> {hintsUsed} (-{hintsUsed * 10}%)</div>
+                          <div>• <strong>Wrong guesses:</strong> {wrongGuesses} (-{wrongGuesses * 5}%)</div>
+                        </div>
+                      </div>
+
+                      {/* Grade Requirements */}
+                      <div>
+                        <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Grade Requirements:</p>
+                        <div className="text-xs space-y-1">
+                          <div className="flex justify-between">
+                            <span><strong>S+:</strong> Perfect game + 90%+ performance</span>
+                            {completionScoreBreakdown.perfectGameBonus > 0 && completionTime && Math.round(calculatePerformancePercentage({
+                              gridSize: size,
+                              totalGuesses: guessCount,
+                              wrongGuesses,
+                              hintsUsed,
+                              completionTime: Math.floor(completionTime / 1000),
+                              isHardMode: settings.hardGuessingMode
+                            })) >= 90 ? 
+                            <span className="text-green-600">✅</span> : 
+                            <span className="text-orange-500">❌</span>}
+                          </div>
+                          <div className="flex justify-between">
+                            <span><strong>S:</strong> 85%+ performance</span>
+                            {completionTime && Math.round(calculatePerformancePercentage({
+                              gridSize: size,
+                              totalGuesses: guessCount,
+                              wrongGuesses,
+                              hintsUsed,
+                              completionTime: Math.floor(completionTime / 1000),
+                              isHardMode: settings.hardGuessingMode
+                            })) >= 85 ? 
+                            <span className="text-green-600">✅</span> : 
+                            <span className="text-gray-400">○</span>}
+                          </div>
+                          <div className="flex justify-between">
+                            <span><strong>A+:</strong> 75%+ performance</span>
+                            {completionTime && Math.round(calculatePerformancePercentage({
+                              gridSize: size,
+                              totalGuesses: guessCount,
+                              wrongGuesses,
+                              hintsUsed,
+                              completionTime: Math.floor(completionTime / 1000),
+                              isHardMode: settings.hardGuessingMode
+                            })) >= 75 ? 
+                            <span className="text-green-600">✅</span> : 
+                            <span className="text-gray-400">○</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Improvement Tips */}
+                      <div>
+                        <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>
+                          {completionScoreBreakdown.grade === 'S+' ? '🎉 Perfect!' : '💡 To Improve:'}
+                        </p>
+                        {completionScoreBreakdown.grade !== 'S+' && (
+                          <div className="text-xs space-y-1">
+                            {hintsUsed > 0 && (
+                              <div>• <strong>Avoid hints:</strong> Each hint costs 10% performance</div>
+                            )}
+                            {wrongGuesses > 0 && (
+                              <div>• <strong>Reduce wrong guesses:</strong> Each costs 5% performance</div>
+                            )}
+                            {guessCount > gridDimension * gridDimension && (
+                              <div>• <strong>Optimize guesses:</strong> Aim for {gridDimension * gridDimension} total guesses</div>
+                            )}
+                            {completionTime && Math.floor(completionTime / 1000) > idealTimes[size] && (
+                              <div>• <strong>Speed up:</strong> Try to finish under {idealTimes[size]}s for speed bonus</div>
+                            )}
+                            {completionScoreBreakdown.perfectGameBonus === 0 && (
+                              <div>• <strong>Perfect game needed for S+:</strong> {gridDimension * gridDimension} guesses, 0 hints, 0 wrong guesses</div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Fair Grading Note */}
+                      <p className="text-xs text-center opacity-75 pt-2 border-t border-slate-300 dark:border-slate-600">
+                        <strong>Fair grading:</strong> Same scale for all grid sizes • Based on efficiency, not raw score
+                      </p>
                     </div>
-                    <p className="text-xs mt-2">
-                      <strong>S+ requires perfect game:</strong> Optimal guesses + no hints + no wrong guesses
-                    </p>
-                  </div>
-                )}
+                  )}
               </div>
 
               {/* Score Breakdown */}

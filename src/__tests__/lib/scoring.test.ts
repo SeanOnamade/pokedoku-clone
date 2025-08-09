@@ -337,7 +337,6 @@ describe('Scoring System', () => {
         wrongGuesses: 0,
         hintsUsed: 1,
         completionTime: 60,
-        difficultyBonus: 750,
         isHardMode: false
       });
 
