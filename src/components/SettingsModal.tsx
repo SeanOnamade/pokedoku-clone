@@ -173,6 +173,32 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   </button>
                 </div>
               </div>
+
+              {/* Hard Guessing Mode Toggle */}
+              <div>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                      Hard Guessing Mode
+                    </label>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-tertiary)' }}>
+                      No color hints when searching Pokémon, tracks wrong guesses for scoring
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => updatePendingSetting('hardGuessingMode', !pendingSettings.hardGuessingMode)}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      pendingSettings.hardGuessingMode ? 'bg-orange-500' : 'bg-gray-400'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                        pendingSettings.hardGuessingMode ? 'translate-x-6' : 'translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

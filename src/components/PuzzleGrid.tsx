@@ -73,6 +73,7 @@ export default function PuzzleGrid({
   const [currentPuzzle, setCurrentPuzzle] = useState<GeneratedPuzzle | null>(null);
   const [puzzleLoading, setPuzzleLoading] = useState(true);
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [wrongGuesses, setWrongGuesses] = useState(0); // Track wrong guesses for scoring
   const [showHint, setShowHint] = useState<string | null>(null);
   const [hintMode, setHintMode] = useState(false); // Track if hint mode is active
   const [generationAttempts, setGenerationAttempts] = useState(0); // Track puzzle generation attempts
@@ -217,7 +218,7 @@ export default function PuzzleGrid({
     setShowPokemonSelector(true);
   };
 
-  const handlePokemonSelect = (pokemon: Pokemon) => {
+  const handlePokemonSelect = (pokemon: Pokemon, isCorrect?: boolean) => {
     if (selectedCell) {
       const [row, col] = selectedCell;
       
@@ -231,6 +232,15 @@ export default function PuzzleGrid({
         setShowHint(`❌ ${pokemon.name} is already used! Choose a different Pokémon.`);
         setTimeout(() => setShowHint(null), 3000);
         return; // Prevent selection
+      }
+
+      // Handle hard guessing mode wrong guesses
+      if (settings.hardGuessingMode && isCorrect === false) {
+        setWrongGuesses(prev => prev + 1);
+        setGuessCount(prev => prev + 1); // Increment guess count for wrong guesses too
+        setShowHint(`❌ Incorrect! Try again.`);
+        setTimeout(() => setShowHint(null), 3000);
+        return; // Don't place the Pokemon if it's wrong
       }
 
       // Create new grid with the selected Pokémon

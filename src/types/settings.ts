@@ -13,6 +13,7 @@ export interface UserSettings {
   defaultDifficulty: Difficulty;
   defaultGridSize: GridSize;
   hintsEnabled: boolean;          // Option A: Complete disable when false
+  hardGuessingMode: boolean;      // When true, no color hints for Pokemon selection, tracks wrong guesses
   
   // Display
   theme: Theme;
@@ -23,6 +24,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   defaultDifficulty: 'medium',
   defaultGridSize: '3x3',
   hintsEnabled: true,
+  hardGuessingMode: false,        // Default to easy mode (current behavior)
   
   // Display defaults (intelligent auto-detection)
   theme: 'auto'

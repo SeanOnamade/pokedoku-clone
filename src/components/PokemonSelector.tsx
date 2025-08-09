@@ -7,11 +7,12 @@ import { ConstraintEngine } from '@/lib/constraints';
 import { searchPokemon, isDatabasePopulated, getAllPokemon, convertSupabasePokemonToPokemon } from '@/lib/supabase';
 import { useDebounceCallback } from '@/hooks/useDebounce';
 import { fuzzySearchService, enhancedPokemonSearch } from '@/lib/fuzzySearch';
+import { useSettings } from '@/contexts/SettingsContext';
 
 interface PokemonSelectorProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelect: (pokemon: Pokemon) => void;
+  onSelect: (pokemon: Pokemon, isCorrect?: boolean) => void;
   constraints: string[];
   onHintUsed?: () => void; // Callback to increment hint counter
 }
@@ -23,6 +24,7 @@ export default function PokemonSelector({
   constraints,
   onHintUsed
 }: PokemonSelectorProps) {
+  const { settings } = useSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Pokemon[]>([]);
   const [loading, setLoading] = useState(false);
@@ -113,23 +115,23 @@ export default function PokemonSelector({
     setError('');
     
     try {
-      // Add timeout protection for search operations
-      const searchTimeout = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Search timeout')), 10000)
-      );
       console.log('🔍 Fuzzy searching for Pokemon:', query);
       
       let results: Pokemon[] = [];
       
       if (useSupabase && allPokemon.length > 0) {
-        // Use client-side fuzzy search with Supabase data
-        const searchPromise = enhancedPokemonSearch(allPokemon, query, 8);
-        results = await Promise.race([searchPromise, searchTimeout]);
+        // Use client-side fuzzy search with Supabase data (no timeout needed - should be instant)
+        results = await enhancedPokemonSearch(allPokemon, query, 8);
         console.log(`⚡ Fuzzy search found ${results.length} Pokemon instantly!`);
       } else if (useSupabase) {
-        // Fallback to Supabase search if fuzzy search data isn't ready
-        const supabaseResults = await searchPokemon(query, 8);
-        results = supabaseResults.map(convertSupabasePokemonToPokemon);
+        // Fallback to Supabase search if fuzzy search data isn't ready (with timeout)
+        const searchTimeout = new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error('Search timeout')), 10000)
+        );
+        const supabaseSearchPromise = searchPokemon(query, 8).then(results => 
+          results.map(convertSupabasePokemonToPokemon)
+        );
+        results = await Promise.race([supabaseSearchPromise, searchTimeout]);
         console.log(`🔄 Supabase fallback found ${results.length} Pokemon`);
       } else {
         // Final fallback to PokeAPI
@@ -251,7 +253,13 @@ export default function PokemonSelector({
   };
 
   const handlePokemonSelect = (pokemon: Pokemon) => {
-    onSelect(pokemon);
+    // In hard guessing mode, pass both pokemon and whether it's correct
+    if (settings.hardGuessingMode) {
+      const isCorrect = checkConstraints(pokemon);
+      onSelect(pokemon, isCorrect);
+    } else {
+      onSelect(pokemon);
+    }
     onClose();
     setSearchQuery('');
     setSearchResults([]); // Clear results when closing
@@ -356,17 +364,29 @@ export default function PokemonSelector({
               const meetsConstraints = checkConstraints(pokemon);
               const isRevealed = revealedPokemon.has(pokemon.id);
               
+              // Determine styling and click behavior based on hard guessing mode
+              const getCardStyling = () => {
+                if (settings.hardGuessingMode) {
+                  // Hard mode: all Pokemon show neutral colors
+                  return 'border-slate-300 bg-slate-50 hover:bg-slate-100 hover:shadow-md';
+                } else {
+                  // Normal mode: color-coded by correctness
+                  return meetsConstraints 
+                    ? 'border-green-300 bg-green-50 hover:bg-green-100 hover:shadow-md' 
+                    : 'border-red-300 bg-red-50 opacity-60 cursor-not-allowed';
+                }
+              };
+              
+              const canSelect = settings.hardGuessingMode || meetsConstraints;
+              
               return (
                                         <div
                           key={pokemon.id}
                           className={`
                             relative p-3 rounded-lg border text-center transition-all cursor-pointer
-                            ${meetsConstraints 
-                              ? 'border-green-300 bg-green-50 hover:bg-green-100 hover:shadow-md' 
-                              : 'border-red-300 bg-red-50 opacity-60 cursor-not-allowed'
-                            }
+                            ${getCardStyling()}
                           `}
-                          onClick={() => meetsConstraints && handlePokemonSelect(pokemon)}
+                          onClick={() => canSelect && handlePokemonSelect(pokemon)}
                         >
                           {pokemon.sprite_url && (
                             <img
@@ -416,7 +436,7 @@ export default function PokemonSelector({
                             </button>
                           )}
                   
-                  {!meetsConstraints && (
+                  {!meetsConstraints && !settings.hardGuessingMode && (
                     <div className="text-xs text-red-600 mt-1">
                       ❌ Doesn't match
                     </div>
