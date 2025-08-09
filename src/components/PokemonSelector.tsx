@@ -287,7 +287,7 @@ export default function PokemonSelector({
         {/* Header */}
         <div className="p-4 border-b">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold">Select a Pokémon</h2>
+            <h2 className="text-xl font-semibold text-slate-900">Select a Pokémon</h2>
             <button
               onClick={onClose}
               className="text-slate-500 hover:text-slate-700 text-xl"
@@ -326,7 +326,7 @@ export default function PokemonSelector({
               }}
               onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="Search by name or ID..."
-              className="flex-1 px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-900 bg-white placeholder-slate-400"
             />
             <button
               onClick={handleSearch}
@@ -378,7 +378,7 @@ export default function PokemonSelector({
                               }}
                             />
                           )}
-                          <div className="text-sm font-medium capitalize pointer-events-none">
+                          <div className="text-sm font-medium capitalize pointer-events-none text-slate-900">
                             {pokemon.name}
                           </div>
                   
