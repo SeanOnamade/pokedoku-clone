@@ -324,7 +324,9 @@ describe('PokemonFilters Component', () => {
 
       const sortButtons = screen.getAllByRole('button');
       const sortButton = sortButtons.find(btn => btn.querySelector('svg[class*="arrow"]'));
-      fireEvent.click(sortButton);
+      if (sortButton) {
+        fireEvent.click(sortButton);
+      }
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         sortOrder: 'desc'
