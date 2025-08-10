@@ -435,18 +435,25 @@ export default function PuzzleGrid({
       return;
     }
 
-    // If no coordinates provided, activate hint mode
+    // If no coordinates provided, toggle hint mode
     if (cellRow === undefined || cellCol === undefined) {
-      // Clear any existing hint and enter hint mode
-      setShowHint(null);
-      setHintMode(true);
-      setShowHint("💡 Click a cell to get a hint!");
-      setTimeout(() => {
-        if (hintMode) { // Only clear if still in hint mode
-          setShowHint(null);
-        }
-      }, 3000);
-      return;
+      if (hintMode) {
+        // If already in hint mode, deactivate it
+        setHintMode(false);
+        setShowHint(null);
+        return;
+      } else {
+        // Not in hint mode, activate it
+        setShowHint(null);
+        setHintMode(true);
+        setShowHint("💡 Click a cell to get a hint!");
+        setTimeout(() => {
+          if (hintMode) { // Only clear if still in hint mode
+            setShowHint(null);
+          }
+        }, 3000);
+        return;
+      }
     }
     
     // We have coordinates, so provide the hint
@@ -756,15 +763,11 @@ export default function PuzzleGrid({
                 >
                   {cell.pokemon ? (
                     <div className="flex flex-col items-center">
-                        <div className="pokemon-sprite-container relative w-12 h-12 sm:w-16 sm:h-16">
-                          <img
-                            src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cell.pokemon.id}.png`}
-                            alt={cell.pokemon.name}
-                            className="pokemon-sprite w-full h-full object-contain"
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        </div>
+                        <img
+                          src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cell.pokemon.id}.png`}
+                          alt={cell.pokemon.name}
+                          className="pokemon-sprite"
+                        />
                       <span className="pokemon-name">
                         {cell.pokemon.name}
                       </span>
