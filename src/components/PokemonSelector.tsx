@@ -6,8 +6,8 @@ import { pokeApiService } from '@/lib/pokeapi';
 import { ConstraintEngine } from '@/lib/constraints';
 import { searchPokemon, isDatabasePopulated, getAllPokemon, convertSupabasePokemonToPokemon } from '@/lib/supabase';
 import { useDebounceCallback } from '@/hooks/useDebounce';
-import { fuzzySearchService, enhancedPokemonSearch } from '@/lib/fuzzySearch';
 import { useSettings } from '@/contexts/SettingsContext';
+// import OptimizedPokemonImage from './OptimizedPokemonImage'; // Disabled for now
 
 interface PokemonSelectorProps {
   isOpen: boolean;
@@ -121,6 +121,7 @@ export default function PokemonSelector({
       
       if (useSupabase && allPokemon.length > 0) {
         // Use client-side fuzzy search with Supabase data (no timeout needed - should be instant)
+        const { enhancedPokemonSearch } = await import('@/lib/fuzzySearch');
         results = await enhancedPokemonSearch(allPokemon, query, 8);
         console.log(`⚡ Fuzzy search found ${results.length} Pokemon instantly!`);
       } else if (useSupabase) {
@@ -360,7 +361,7 @@ export default function PokemonSelector({
           )}
 
           <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
-            {searchResults.map((pokemon) => {
+            {searchResults.map((pokemon, index) => {
               const meetsConstraints = checkConstraints(pokemon);
               const isRevealed = revealedPokemon.has(pokemon.id);
               
@@ -398,6 +399,17 @@ export default function PokemonSelector({
                               }}
                             />
                           )}
+                          {/* Advanced image optimization available:
+                            <div className="w-16 h-16 mx-auto mb-2 relative">
+                              <OptimizedPokemonImage
+                                src={pokemon.sprite_url}
+                                alt={pokemon.name}
+                                className="w-full h-full"
+                                priority={index < 4}
+                                fallbackText={pokemon.name?.charAt(0)}
+                              />
+                            </div>
+                          */}
                           <div className="text-sm font-medium capitalize pointer-events-none text-slate-900">
                             {pokemon.name}
                           </div>

@@ -68,3 +68,59 @@ export function useDebounceValue<T>(value: T, delay: number): T {
 
   return debouncedValue;
 }
+
+/**
+ * More aggressive debouncing for search queries with optimization
+ * @param callback The search function to debounce
+ * @param delay Base delay in milliseconds (default: 150ms)
+ * @returns Optimized debounced search function
+ */
+export function useSearchDebounce<T extends (...args: any[]) => any>(
+  callback: T,
+  delay: number = 150
+): (...args: Parameters<T>) => void {
+  const callbackRef = useRef(callback);
+  const timeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const lastQueryRef = useRef<string>('');
+
+  // Keep callback reference up to date
+  useEffect(() => {
+    callbackRef.current = callback;
+  }, [callback]);
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (timeoutRef.current && typeof clearTimeout !== 'undefined') {
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = undefined;
+      }
+    };
+  }, []);
+
+  return useCallback((...args: Parameters<T>) => {
+    const query = args[0] as string;
+    
+    // Skip if query hasn't changed
+    if (query === lastQueryRef.current) {
+      return;
+    }
+    
+    lastQueryRef.current = query;
+    
+    // Clear existing timeout
+    if (timeoutRef.current && typeof clearTimeout !== 'undefined') {
+      clearTimeout(timeoutRef.current);
+    }
+    
+    // Dynamic delay: longer for very short queries to reduce noise
+    const dynamicDelay = query.length <= 2 ? delay * 2 : delay;
+    
+    // Set new timeout
+    if (typeof setTimeout !== 'undefined') {
+      timeoutRef.current = setTimeout(() => {
+        callbackRef.current(...args);
+      }, dynamicDelay);
+    }
+  }, [delay]);
+}

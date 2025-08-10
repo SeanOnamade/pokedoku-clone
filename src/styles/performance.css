@@ -1,0 +1,160 @@
+/* Performance-optimized CSS for Pokédoku */
+
+/* Enable hardware acceleration for key animations */
+.pokemon-sprite-container,
+.pokemon-sprite {
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* Optimize grid layouts with subgrid support where available */
+@supports (display: subgrid) {
+  .puzzle-grid {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: subgrid;
+  }
+}
+
+/* Improve scroll performance */
+.gallery-container,
+.pokemon-selector-container {
+  contain: layout style paint;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Optimize image loading with better containment */
+.pokemon-image-container {
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 64px 64px;
+}
+
+/* Use CSS containment for large lists */
+.pokemon-search-results {
+  contain: layout style paint;
+}
+
+.pokemon-search-result-item {
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: 120px 140px;
+}
+
+/* Optimize animations with transform instead of layout properties */
+.fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+.slide-up {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Loading skeleton optimization */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.dark .skeleton {
+  background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
+  background-size: 200% 100%;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Critical path CSS for above-the-fold content */
+.critical-above-fold {
+  contain: layout style paint;
+}
+
+/* Optimize modal/overlay performance */
+.modal-backdrop {
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  will-change: backdrop-filter;
+}
+
+/* Reduce paint when scrolling */
+.scroll-optimized {
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+/* Optimize focus indicators */
+.focus-visible:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+  transition: outline-offset 0.1s ease;
+}
+
+/* Optimize hover states */
+.hover-optimized {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hover-optimized:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Dark mode optimizations */
+@media (prefers-color-scheme: dark) {
+  .auto-dark-optimized {
+    color-scheme: dark;
+  }
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  
+  .pokemon-sprite {
+    transform: none !important;
+  }
+}
+
+/* Performance monitoring hint */
+.perf-hint {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 1px;
+}

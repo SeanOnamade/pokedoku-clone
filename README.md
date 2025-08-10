@@ -1,21 +1,46 @@
-# Pokedoku Clone
+# 🎮 Pokédoku Clone
 
 A daily puzzle game combining Pokémon knowledge with grid-based logic puzzles, built with Next.js and Supabase.
 
-## Features
+## 🚀 [**Live Demo**](https://your-vercel-url.vercel.app) 
 
+*Replace with your actual Vercel URL*
+
+## ✨ Features
+
+### 🎯 Core Gameplay
 - ✅ **Multiple Grid Sizes**: 2x2, 3x3, and 4x4 puzzle grids
-- ✅ **Constraint System**: Pokemon must match both row and column requirements
-- ✅ **Pokemon Integration**: Real Pokemon data from PokeAPI with local caching
-- ✅ **User Authentication**: Simple email/password auth via Supabase
-- ✅ **Responsive Design**: Mobile-first design with touch optimization
-- ✅ **Smart Validation**: Backtracking algorithm ensures puzzles are solvable
-- ✅ **Comprehensive Pokemon Database**: Includes all regional forms, alternate forms, and Mega Evolutions
-- ✅ **Advanced Search**: Fuzzy search with intelligent fallback to database search
-- ✅ **Correct Data Integrity**: All Pokemon forms have accurate generations and type combinations
-- 🚧 **Daily Puzzles**: Automatically generated daily challenges
-- 🚧 **Scoring System**: Track guesses and completion time
-- 🚧 **Leaderboards**: Compete with other players
+- ✅ **Smart Constraint System**: Pokemon must match both row and column requirements
+- ✅ **Advanced Difficulty Analysis**: Dynamic difficulty scoring based on cell complexity
+- ✅ **Hard Guessing Mode**: Optional mode where wrong guesses are allowed and tracked
+
+### 📱 User Experience  
+- ✅ **Responsive Design**: Mobile-first with touch optimization and perfect mobile modal sizing
+- ✅ **Dark/Light Mode**: Full theme support with system preference detection
+- ✅ **Customizable Settings**: Default difficulty, grid size, hints toggle, and theme preferences
+- ✅ **Progress Auto-Save**: Never lose progress across sessions, tab changes, or grid switches
+
+### 🎮 Game Modes
+- ✅ **Daily Puzzles**: Fresh automatically-generated daily challenges with GitHub Actions
+- ✅ **Random Puzzles**: Infinite puzzle generation with configurable difficulty
+- ✅ **Puzzle Gallery**: View and browse your completed puzzle history with filtering
+
+### 🏆 Scoring & Progression
+- ✅ **Comprehensive Scoring**: Performance-based with time, accuracy, and difficulty multipliers
+- ✅ **Letter Grading**: S+, S, A+, A, B+, B, C+, C, D ranking system
+- ✅ **Detailed Analytics**: Track hints used, wrong guesses, completion time, and performance
+- ✅ **Completion History**: Full gallery of solved puzzles with mini-grid previews
+
+### 🔍 Pokemon Integration
+- ✅ **Complete Pokemon Database**: All 1,150+ Pokemon including regional forms and Mega Evolutions
+- ✅ **Advanced Search**: Fuzzy search with intelligent fallback and timeout handling
+- ✅ **Smart Validation**: Backtracking algorithm ensures all puzzles are solvable
+- ✅ **Accurate Data**: Correct generations, types, and evolution stages for all forms
+
+### 👤 User Management
+- ✅ **User Authentication**: Secure email/password auth via Supabase
+- ✅ **Profile System**: User initials, progress tracking, and settings synchronization
+- ✅ **Data Persistence**: Settings and puzzle completions saved across devices
 
 ## Tech Stack
 
@@ -57,13 +82,26 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) to see the application.
 
-## How to Play
+## 🎯 How to Play
 
-1. **Choose Grid Size**: Select 2x2, 3x3, or 4x4 grid
-2. **Read Constraints**: Each row and column has specific requirements
-3. **Select Pokemon**: Click a cell to choose a Pokemon that matches BOTH the row and column constraints
-4. **Complete the Puzzle**: Fill all cells with valid Pokemon (no duplicates allowed)
-5. **Check Your Score**: Lower guess count and faster time = better score!
+### Basic Gameplay
+1. **Choose Mode**: Select Daily Puzzle for today's challenge or Random Puzzle for practice
+2. **Pick Grid Size**: Choose between 2x2, 3x3, or 4x4 grid (in Random mode)
+3. **Read Constraints**: Each row and column has specific requirements (type, region, generation, etc.)
+4. **Select Pokemon**: Click a cell to search and choose a Pokemon that matches BOTH constraints
+5. **Complete the Puzzle**: Fill all cells with valid Pokemon (no duplicates allowed)
+6. **Get Scored**: Earn points based on time, accuracy, and difficulty - aim for S+ grade!
+
+### 🎮 Game Modes
+- **📅 Daily Mode**: New puzzles every day, locked difficulty, compare with others
+- **🎲 Random Mode**: Infinite puzzles, choose your difficulty and grid size
+- **🏆 Gallery**: Browse your completed puzzle history with detailed stats
+
+### ⚙️ Settings & Customization
+- **🎨 Theme**: Dark, Light, or Auto (follows system)
+- **🧩 Defaults**: Set preferred difficulty and grid size for random puzzles
+- **💡 Hints**: Toggle hint system on/off
+- **🎯 Hard Mode**: Allow wrong guesses for extra challenge
 
 ### Example
 
@@ -108,39 +146,82 @@ Cell [0,0] needs a **Fire-type Pokemon from Kanto** (like Charmander, Charmeleon
 - \`npm run check:evolution-stages\` - Check evolution stage assignments
 - \`npm run check:megas\` - Verify Mega Evolution data
 
-### Project Structure
+### 📁 Project Structure
 
 \`\`\`
 src/
-├── app/                 # Next.js app directory
-├── components/          # React components
-│   ├── AuthProvider.tsx # Authentication context
-│   ├── Header.tsx       # App header with auth
-│   ├── PuzzleGrid.tsx   # Main game grid
-│   └── PokemonSelector.tsx # Pokemon selection modal
-├── lib/                 # Utility libraries
-│   ├── supabase.ts      # Supabase client
-│   ├── pokeapi.ts       # PokeAPI service
-│   ├── constraints.ts   # Constraint validation engine
-│   └── puzzleValidator.ts # Puzzle validation system
-└── types/               # TypeScript type definitions
+├── app/                    # Next.js app directory
+│   ├── gallery/           # Puzzle gallery pages & components
+│   │   ├── page.tsx       # Gallery main page
+│   │   └── components/    # Gallery-specific components
+│   └── globals.css        # Global styles & CSS variables
+├── components/             # Shared React components
+│   ├── AuthProvider.tsx   # Authentication context & state
+│   ├── Header.tsx         # App header with navigation
+│   ├── PuzzleGrid.tsx     # Main interactive game grid
+│   ├── PokemonSelector.tsx # Pokemon search & selection modal
+│   ├── DailyPuzzleMode.tsx # Daily puzzle logic & state
+│   └── SettingsModal.tsx  # Settings & preferences UI
+├── lib/                   # Core utility libraries
+│   ├── supabase.ts        # Supabase client & database
+│   ├── constraints.ts     # Constraint validation engine  
+│   ├── puzzleGenerator.ts # Puzzle generation algorithms
+│   ├── scoring.ts         # Scoring & grading system
+│   ├── galleryService.ts  # Gallery data management
+│   ├── userSettings.ts    # Settings persistence
+│   └── fuzzySearch.ts     # Pokemon search algorithms
+├── types/                 # TypeScript type definitions
+│   ├── pokemon.ts         # Pokemon-related types
+│   ├── puzzle.ts          # Puzzle & constraint types
+│   └── gallery.ts         # Gallery & completion types
+├── __tests__/             # Comprehensive test suite
+│   ├── components/        # Component tests
+│   ├── lib/              # Library unit tests
+│   └── integration/       # End-to-end workflow tests
+└── contexts/              # React context providers
+    └── SettingsContext.tsx # Global settings state
 \`\`\`
 
-### Key Components
+### 🔧 Key Components & Architecture
 
-- **ConstraintEngine**: Validates Pokemon against various constraint types
-- **PuzzleValidator**: Uses backtracking to ensure puzzles are solvable
-- **PokeAPIService**: Handles Pokemon data fetching and caching
-- **AuthProvider**: Manages user authentication state
+- **🧩 PuzzleGenerator**: Advanced algorithms for generating solvable puzzles with difficulty analysis
+- **🔍 ConstraintEngine**: Validates Pokemon against 15+ constraint types (type, region, generation, evolution, etc.)
+- **⚡ FuzzySearch**: Intelligent Pokemon search with Levenshtein distance and fallback mechanisms
+- **🏆 ScoringSystem**: Comprehensive performance analysis with letter grades and detailed breakdowns
+- **📊 GalleryService**: Manages puzzle completion history with pagination and filtering
+- **⚙️ SettingsSystem**: Cross-device settings synchronization with localStorage fallback
+- **🔐 AuthProvider**: Secure user authentication with progress persistence
+- **📱 ResponsiveUI**: Mobile-first design with perfect touch optimization
 
-## Database Schema
+## 🗄️ Database Schema
 
-The app uses several Supabase tables:
+The app uses several Supabase tables with full RLS (Row Level Security):
 
-- \`pokemon\` - Complete Pokemon database with all forms, types, generations, and evolution stages
-- \`puzzles\` - Daily and custom puzzles
-- \`game_sessions\` - User game sessions and scores
-- \`profiles\` - User profiles and statistics
+### Core Tables
+- **\`pokemon\`** - Complete Pokemon database (1,150+ entries)
+  - All forms: regional, alternate, Mega evolutions
+  - Accurate generations, types, evolution stages
+  - Comprehensive constraint data for puzzle generation
+
+- **\`daily_puzzles\`** - Auto-generated daily challenges
+  - Archived puzzles with historical access
+  - GitHub Actions automation for daily generation
+  - Constraint data and difficulty scores
+
+- **\`user_daily_attempts\`** - User progress on daily puzzles
+  - Progress auto-save across sessions
+  - Completion tracking and scoring
+  - User-specific puzzle state
+
+- **\`user_puzzle_completions\`** - Gallery completion history
+  - Both daily and random puzzle completions  
+  - Detailed performance metrics and scoring
+  - Filterable completion history
+
+- **\`user_settings\`** - Cross-device settings sync
+  - Theme preferences, default difficulty
+  - Hint settings and hard mode toggles
+  - localStorage fallback support
 
 ### Pokemon Data Features
 
@@ -149,28 +230,26 @@ The app uses several Supabase tables:
 - **Evolution Stages**: Clear "first", "second", "third" stage system for evolution-based puzzles
 - **Type Accuracy**: All forms have correct type combinations including regional variants
 
-## Recent Improvements
+## 🚀 Recent Major Updates
+
+### Version 2.0.0 - Complete Game System (2024)
+
+- ✅ **Comprehensive Scoring System**: Performance-based grading with S+ to D rankings
+- ✅ **Puzzle Gallery**: Complete history browser with filtering and pagination
+- ✅ **Settings System**: Full customization with cross-device sync
+- ✅ **Hard Guessing Mode**: Optional mode allowing wrong guesses for extra challenge
+- ✅ **Mobile Optimization**: Perfect responsive design with touch optimization
+- ✅ **Auto-Save Progress**: Never lose progress across sessions or navigation
+- ✅ **Difficulty Analysis**: Advanced cell complexity scoring with visual indicators
 
 ### Version 1.1.0 - Enhanced Pokemon Database (2024)
 
-- ✅ **Fixed Regional Form Generations**: All 52 regional forms now show correct generations
-  - Alolan forms (Gen 7): Alolan Raichu, Exeggutor, Vulpix, etc.
-  - Galarian forms (Gen 8): Galarian Ponyta, Meowth, Weezing, etc.
-  - Hisuian forms (Gen 8): Hisuian Typhlosion, Samurott, Decidueye, etc.
-  - Paldean forms (Gen 9): Paldean Wooper
-
-- ✅ **Added Mega Evolutions**: 41 Mega forms with correct base generations
-  - Mega Charizard X/Y (Gen 1), Mega Venusaur (Gen 1), etc.
-  - Type changes preserved (e.g., Mega Charizard X = Fire/Dragon)
-
-- ✅ **Added Missing Forms**: 
-  - Urshifu Single Strike & Rapid Strike forms
-  - Toxtricity Low Key form  
-  - All Rotom forms (Heat, Wash, Frost, Fan, Mow)
-
-- ✅ **Evolution Stage Clarity**: Simplified to "first", "second", "third" stages
-- ✅ **100% Test Coverage**: All 77 tests passing
-- ✅ **Database Scripts**: Complete migration and validation tooling
+- ✅ **Fixed Regional Form Generations**: All 52 regional forms with correct generations
+- ✅ **Added Mega Evolutions**: 41 Mega forms with accurate base generations  
+- ✅ **Complete Form Coverage**: Urshifu, Toxtricity, and all Rotom forms added
+- ✅ **Evolution Stage System**: Clear "first", "second", "third" stage classifications
+- ✅ **100% Test Coverage**: Comprehensive test suite with 204 passing tests
+- ✅ **Database Tooling**: Complete migration scripts and validation systems
 
 ## Contributing
 

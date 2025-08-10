@@ -756,11 +756,15 @@ export default function PuzzleGrid({
                 >
                   {cell.pokemon ? (
                     <div className="flex flex-col items-center">
-                        <img
-                          src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cell.pokemon.id}.png`}
-                          alt={cell.pokemon.name}
-                          className="pokemon-sprite"
-                        />
+                        <div className="pokemon-sprite-container relative w-12 h-12 sm:w-16 sm:h-16">
+                          <img
+                            src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${cell.pokemon.id}.png`}
+                            alt={cell.pokemon.name}
+                            className="pokemon-sprite w-full h-full object-contain"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </div>
                       <span className="pokemon-name">
                         {cell.pokemon.name}
                       </span>

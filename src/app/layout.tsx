@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+// import '@/styles/performance.css'; // Advanced performance CSS (disabled for now)
 import { AuthProvider } from '@/components/AuthProvider';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
