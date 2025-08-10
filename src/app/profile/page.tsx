@@ -455,7 +455,7 @@ function OverviewTab({ stats, achievementStats }: { stats: any; achievementStats
               <div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">Fastest Time</div>
                 <div className="font-semibold">
-                  {stats.fastestTime ? `${Math.floor(stats.fastestTime / 60000)}:${Math.floor((stats.fastestTime % 60000) / 1000).toString().padStart(2, '0')}` : 'N/A'}
+                  {stats.fastestTime !== null ? `${Math.floor(stats.fastestTime / 60000)}:${Math.floor((stats.fastestTime % 60000) / 1000).toString().padStart(2, '0')}` : 'N/A'}
                 </div>
               </div>
               <div className="text-2xl">⚡</div>
@@ -463,7 +463,7 @@ function OverviewTab({ stats, achievementStats }: { stats: any; achievementStats
             <div className="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
               <div>
                 <div className="text-sm text-gray-600 dark:text-gray-400">Current Streak</div>
-                <div className="font-semibold">{stats.currentStreak || 0} days</div>
+                <div className="font-semibold">{stats.currentStreak || 0} {(stats.currentStreak || 0) === 1 ? 'day' : 'days'}</div>
               </div>
               <div className="text-2xl">🔥</div>
             </div>
