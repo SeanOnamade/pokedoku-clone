@@ -58,7 +58,7 @@ describe('Supabase Utils', () => {
         is_starter: false,
         is_ultra_beast: false,
         is_fossil: false,
-        base_stat_total: 0
+        base_stat_total: 320
       })
     })
 
@@ -82,6 +82,7 @@ describe('Supabase Utils', () => {
       })
       expect(result.abilities).toEqual([])
       expect(result.sprite_url).toBe('')
+      expect(result.base_stat_total).toBe(0)
     })
 
     it('should map evolution stages correctly', () => {

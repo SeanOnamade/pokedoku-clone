@@ -76,6 +76,21 @@ export interface SupabasePokemon {
 
 // Type conversion utility
 export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
+  // Calculate base stat total from individual stats
+  const stats = sp.base_stats ? {
+    hp: sp.base_stats.hp,
+    attack: sp.base_stats.attack,
+    defense: sp.base_stats.defense,
+    special_attack: sp.base_stats.special_attack,
+    special_defense: sp.base_stats.special_defense,
+    speed: sp.base_stats.speed
+  } : {
+    hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
+  };
+  
+  const baseStatTotal = stats.hp + stats.attack + stats.defense + 
+                       stats.special_attack + stats.special_defense + stats.speed;
+
   return {
     id: sp.pokedex_number,
     name: sp.name,
@@ -84,16 +99,7 @@ export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
     region: sp.region,
     height: sp.height || 0,
     weight: sp.weight || 0,
-    stats: sp.base_stats ? {
-      hp: sp.base_stats.hp,
-      attack: sp.base_stats.attack,
-      defense: sp.base_stats.defense,
-      special_attack: sp.base_stats.special_attack,
-      special_defense: sp.base_stats.special_defense,
-      speed: sp.base_stats.speed
-    } : {
-      hp: 0, attack: 0, defense: 0, special_attack: 0, special_defense: 0, speed: 0
-    },
+    stats,
     evolution_chain_id: 0,
     evolution_stage: sp.evolution_stage || 'unknown',
     abilities: sp.abilities || [],
@@ -107,7 +113,7 @@ export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
     is_starter: sp.is_starter || false,
     is_ultra_beast: sp.is_ultra_beast || false,
     is_fossil: sp.is_fossil || false,
-    base_stat_total: sp.base_stat_total || 0
+    base_stat_total: baseStatTotal
   };
 }
 
