@@ -115,7 +115,7 @@ export default function GalleryPage() {
         {/* Page Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold" style={{ color: 'var(--text-primary)' }} >
-            <Image className="w-8 h-8 inline mr-3" />
+            <Image className="w-8 h-8 inline mr-3" aria-label="Gallery" />
             Puzzle Gallery
           </h1>
           <p style={{ color: 'var(--text-secondary)' }}>

@@ -87,7 +87,7 @@ export default function EmptyState({ type, filterType }: EmptyStateProps) {
       
       default:
         return {
-          icon: <Image className="w-16 h-16 text-gray-400 mb-4" />,
+          icon: <Image className="w-16 h-16 text-gray-400 mb-4" aria-label="Empty gallery" />,
           title: "Nothing to see here",
           description: "Complete some puzzles to fill up your gallery!",
           action: null

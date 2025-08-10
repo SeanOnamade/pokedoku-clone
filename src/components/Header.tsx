@@ -46,7 +46,7 @@ export default function Header() {
                     className="bg-white/20 hover:bg-white/40 text-white p-1.5 sm:p-2 rounded-md transition-all duration-200 backdrop-blur-sm border border-white/30 hover:border-white/50"
                     title="Puzzle Gallery"
                   >
-                    <Image className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Image className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-label="Gallery" />
                   </button>
                 </Link>
 
