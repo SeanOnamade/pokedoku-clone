@@ -19,8 +19,8 @@ const mockPokemon: Pokemon = {
   base_stat_total: 320,
   sprite_url: 'https://example.com/pikachu.png',
   color: 'yellow',
-  height: 4, // decimeters
-  weight: 60, // hectograms
+  height: 0.4, // meters (Pikachu is actually 0.4m tall)
+  weight: 6, // kg (Pikachu weighs 6kg)
   abilities: ['Static'],
   hidden_ability: 'Lightning Rod',
   stats: {
@@ -47,8 +47,8 @@ const mockLegendaryPokemon: Pokemon = {
   base_stat_total: 680,
   sprite_url: 'https://example.com/mewtwo.png',
   color: 'purple',
-  height: 20,
-  weight: 1220,
+  height: 2.0, // meters (Mewtwo is 2.0m tall)
+  weight: 122, // kg (Mewtwo weighs 122kg)
   abilities: ['Pressure'],
   hidden_ability: 'Unnerve',
   stats: {
@@ -135,9 +135,9 @@ describe('PokemonModal Component', () => {
     it('displays formatted height and weight', () => {
       render(<PokemonModal pokemon={mockPokemon} onClose={mockOnClose} />);
 
-      // Height: 4 decimeters = 0.4 meters
+      // Height: 0.4 meters (Pikachu's real height)
       expect(screen.getByText(/0\.4m/)).toBeInTheDocument();
-      // Weight: 60 hectograms = 6 kg
+      // Weight: 6 kg (Pikachu's real weight)
       expect(screen.getByText(/6kg/)).toBeInTheDocument();
     });
 
