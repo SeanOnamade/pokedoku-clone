@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { useAuth } from '@/components/AuthProvider';
 import Header from '@/components/Header';
+import { User } from '@supabase/supabase-js';
 
 // Mock the AuthProvider hook
 jest.mock('@/components/AuthProvider', () => ({
@@ -37,6 +38,16 @@ const mockUseAuth = useAuth as jest.MockedFunction<typeof useAuth>;
 describe('Header Component', () => {
   const mockSignOut = jest.fn();
 
+  // Create a mock user object that matches Supabase User type
+  const mockUser: Partial<User> = {
+    id: 'test-user-id',
+    email: 'test@example.com',
+    app_metadata: {},
+    user_metadata: {},
+    aud: 'authenticated',
+    created_at: '2023-01-01T00:00:00Z',
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -44,9 +55,14 @@ describe('Header Component', () => {
   describe('Desktop Navigation', () => {
     test('renders desktop buttons for authenticated user', () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -71,6 +87,11 @@ describe('Header Component', () => {
         user: null,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -89,9 +110,14 @@ describe('Header Component', () => {
   describe('Mobile Navigation', () => {
     test('renders mobile menu button for authenticated user', () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -103,9 +129,14 @@ describe('Header Component', () => {
 
     test('opens and closes mobile menu for authenticated user', async () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -133,6 +164,11 @@ describe('Header Component', () => {
         user: null,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -158,9 +194,14 @@ describe('Header Component', () => {
 
     test('closes mobile menu when clicking outside', async () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -186,9 +227,14 @@ describe('Header Component', () => {
 
     test('closes mobile menu when clicking menu items', async () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -220,9 +266,14 @@ describe('Header Component', () => {
 
     test('calls signOut and closes menu when clicking Sign Out', async () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -252,6 +303,11 @@ describe('Header Component', () => {
         user: null,
         signOut: mockSignOut,
         loading: true,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
@@ -263,9 +319,14 @@ describe('Header Component', () => {
   describe('Navigation Links', () => {
     test('renders links with correct href attributes', () => {
       mockUseAuth.mockReturnValue({
-        user: { email: 'test@example.com' },
+        user: mockUser as User,
         signOut: mockSignOut,
         loading: false,
+        signIn: jest.fn(),
+        signUp: jest.fn(),
+        resetPassword: jest.fn(),
+        updatePassword: jest.fn(),
+        resendEmailVerification: jest.fn(),
       });
 
       render(<Header />);
