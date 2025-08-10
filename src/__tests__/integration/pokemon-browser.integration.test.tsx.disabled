@@ -1,0 +1,609 @@
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { jest } from '@jest/globals';
+import PokemonBrowserPage from '@/app/pokemon/page';
+import { isDatabasePopulated, getAllPokemon } from '@/lib/supabase';
+import { enhancedPokemonSearch } from '@/lib/fuzzySearch';
+
+// Mock dependencies
+jest.mock('@/lib/supabase', () => ({
+  isDatabasePopulated: jest.fn(),
+  getAllPokemon: jest.fn(),
+  convertSupabasePokemonToPokemon: jest.fn((sp) => ({
+    ...sp,
+    types: sp.types.split(','),
+    stats: {
+      hp: Math.floor(sp.base_stat_total * 0.15),
+      attack: Math.floor(sp.base_stat_total * 0.17),
+      defense: Math.floor(sp.base_stat_total * 0.15),
+      special_attack: Math.floor(sp.base_stat_total * 0.17),
+      special_defense: Math.floor(sp.base_stat_total * 0.16),
+      speed: Math.floor(sp.base_stat_total * 0.20)
+    }
+  }))
+}));
+
+jest.mock('@/lib/fuzzySearch', () => ({
+  enhancedPokemonSearch: jest.fn()
+}));
+
+jest.mock('@/components/Header', () => {
+  return function MockHeader() {
+    return <div data-testid="header">Header</div>;
+  };
+});
+
+// Mock useDebounceCallback to execute immediately
+jest.mock('@/hooks/useDebounce', () => ({
+  useDebounceCallback: (fn: any) => fn
+}));
+
+// Get the mocked functions from the mocked modules
+const mockIsDatabasePopulated = jest.fn();
+const mockGetAllPokemon = jest.fn();
+const mockEnhancedPokemonSearch = jest.fn();
+
+// Set up the mock implementations
+(isDatabasePopulated as jest.MockedFunction<typeof isDatabasePopulated>) = mockIsDatabasePopulated;
+(getAllPokemon as jest.MockedFunction<typeof getAllPokemon>) = mockGetAllPokemon;
+(enhancedPokemonSearch as jest.MockedFunction<typeof enhancedPokemonSearch>) = mockEnhancedPokemonSearch;
+
+const mockPokemonDatabase = [
+  {
+    id: 1,
+    name: 'bulbasaur',
+    types: 'grass,poison',
+    generation: 1,
+    region: 'kanto',
+    evolution_stage: 'first',
+    is_legendary: false,
+    is_mythical: false,
+    base_stat_total: 318,
+    sprite_url: 'https://example.com/1.png',
+    color: 'green',
+    height: 0.7,
+    weight: 6.9,
+    abilities: ['Overgrow'],
+    hidden_ability: 'Chlorophyll',
+    is_baby: false,
+    is_starter: true,
+    is_ultra_beast: false,
+    is_fossil: false
+  },
+  {
+    id: 4,
+    name: 'charmander',
+    types: 'fire',
+    generation: 1,
+    region: 'kanto',
+    evolution_stage: 'first',
+    is_legendary: false,
+    is_mythical: false,
+    base_stat_total: 309,
+    sprite_url: 'https://example.com/4.png',
+    color: 'red',
+    height: 0.6,
+    weight: 8.5,
+    abilities: ['Blaze'],
+    hidden_ability: 'Solar Power',
+    is_baby: false,
+    is_starter: true,
+    is_ultra_beast: false,
+    is_fossil: false
+  },
+  {
+    id: 7,
+    name: 'squirtle',
+    types: 'water',
+    generation: 1,
+    region: 'kanto',
+    evolution_stage: 'first',
+    is_legendary: false,
+    is_mythical: false,
+    base_stat_total: 314,
+    sprite_url: 'https://example.com/7.png',
+    color: 'blue',
+    height: 0.5,
+    weight: 9.0,
+    abilities: ['Torrent'],
+    hidden_ability: 'Rain Dish',
+    is_baby: false,
+    is_starter: true,
+    is_ultra_beast: false,
+    is_fossil: false
+  },
+  {
+    id: 25,
+    name: 'pikachu',
+    types: 'electric',
+    generation: 1,
+    region: 'kanto',
+    evolution_stage: 'basic',
+    is_legendary: false,
+    is_mythical: false,
+    base_stat_total: 320,
+    sprite_url: 'https://example.com/25.png',
+    color: 'yellow',
+    height: 0.4,
+    weight: 6.0,
+    abilities: ['Static'],
+    hidden_ability: 'Lightning Rod',
+    is_baby: false,
+    is_starter: false,
+    is_ultra_beast: false,
+    is_fossil: false
+  },
+  {
+    id: 150,
+    name: 'mewtwo',
+    types: 'psychic',
+    generation: 1,
+    region: 'kanto',
+    evolution_stage: 'basic',
+    is_legendary: true,
+    is_mythical: false,
+    base_stat_total: 680,
+    sprite_url: 'https://example.com/150.png',
+    color: 'purple',
+    height: 2.0,
+    weight: 122.0,
+    abilities: ['Pressure'],
+    hidden_ability: 'Unnerve',
+    is_baby: false,
+    is_starter: false,
+    is_ultra_beast: false,
+    is_fossil: false
+  },
+  {
+    id: 393,
+    name: 'piplup',
+    types: 'water',
+    generation: 4,
+    region: 'sinnoh',
+    evolution_stage: 'first',
+    is_legendary: false,
+    is_mythical: false,
+    base_stat_total: 314,
+    sprite_url: 'https://example.com/393.png',
+    color: 'blue',
+    height: 0.4,
+    weight: 5.2,
+    abilities: ['Torrent'],
+    hidden_ability: 'Defiant',
+    is_baby: false,
+    is_starter: true,
+    is_ultra_beast: false,
+    is_fossil: false
+  }
+];
+
+const convertedPokemon = mockPokemonDatabase.map(p => ({
+  ...p,
+  types: p.types.split(','),
+  stats: {
+    hp: Math.floor(p.base_stat_total * 0.15),
+    attack: Math.floor(p.base_stat_total * 0.17),
+    defense: Math.floor(p.base_stat_total * 0.15),
+    special_attack: Math.floor(p.base_stat_total * 0.17),
+    special_defense: Math.floor(p.base_stat_total * 0.16),
+    speed: Math.floor(p.base_stat_total * 0.20)
+  }
+}));
+
+describe('Pokemon Browser Integration Tests', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsDatabasePopulated.mockResolvedValue(true);
+    mockGetAllPokemon.mockResolvedValue(mockPokemonDatabase);
+    mockEnhancedPokemonSearch.mockImplementation(async (pokemon, query) => {
+      return pokemon.filter(p => 
+        p.name.toLowerCase().includes(query.toLowerCase()) ||
+        p.types.some(type => type.toLowerCase().includes(query.toLowerCase()))
+      );
+    });
+  });
+
+  describe('Complete User Workflow', () => {
+    it('loads Pokemon, applies filters, sorts, and switches views', async () => {
+      render(<PokemonBrowserPage />);
+
+      // 1. Wait for Pokemon to load
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+        expect(screen.getByText('6 Pokémon')).toBeInTheDocument();
+      });
+
+      // 2. Apply type filter
+      fireEvent.click(screen.getByText('Filters'));
+      await waitFor(() => {
+        expect(screen.getByLabelText('Fire')).toBeInTheDocument();
+      });
+      
+      fireEvent.click(screen.getByLabelText('Fire'));
+      
+      // Should filter to only fire types
+      await waitFor(() => {
+        expect(screen.getByText('charmander')).toBeInTheDocument();
+        expect(screen.queryByText('bulbasaur')).not.toBeInTheDocument();
+        expect(screen.getByText('1 Pokémon')).toBeInTheDocument();
+      });
+
+      // 3. Change sort order
+      const sortSelect = screen.getByDisplayValue('Name');
+      fireEvent.change(sortSelect, { target: { value: 'id' } });
+      
+      // Pokemon should be sorted by ID instead of name
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Pokédex Number')).toBeInTheDocument();
+      });
+
+      // 4. Switch to list view
+      const listButton = screen.getByTitle('List View');
+      fireEvent.click(listButton);
+      
+      await waitFor(() => {
+        expect(listButton).toHaveClass('bg-blue-600');
+      });
+
+      // 5. Clear filters
+      fireEvent.click(screen.getByText('Clear All Filters'));
+      
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+        expect(screen.getByText('6 Pokémon')).toBeInTheDocument();
+      });
+    });
+
+    it('performs search and then applies additional filters', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // 1. Search for "water" type Pokemon
+      const searchInput = screen.getByPlaceholderText('Search Pokémon...');
+      fireEvent.change(searchInput, { target: { value: 'water' } });
+      
+      await waitFor(() => {
+        expect(mockEnhancedPokemonSearch).toHaveBeenCalledWith(
+          expect.any(Array),
+          'water',
+          50
+        );
+      });
+
+      // 2. Apply generation filter to search results
+      fireEvent.click(screen.getByText('Filters'));
+      await waitFor(() => {
+        expect(screen.getByLabelText('Gen 1')).toBeInTheDocument();
+      });
+      
+      fireEvent.click(screen.getByLabelText('Gen 1'));
+      
+      // Should show only Gen 1 water Pokemon from search results
+      await waitFor(() => {
+        // This tests the intersection of search results and filters
+        expect(screen.getByText(/Pokémon/)).toBeInTheDocument();
+      });
+    });
+
+    it('opens Pokemon modal and navigates tabs', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('pikachu')).toBeInTheDocument();
+      });
+
+      // Click on a Pokemon card
+      const pikachuCard = screen.getByText('pikachu').closest('div');
+      if (pikachuCard) {
+        fireEvent.click(pikachuCard);
+      }
+
+      // Modal should open
+      await waitFor(() => {
+        expect(screen.getAllByText('pikachu')).toHaveLength(2); // One in list, one in modal
+      });
+
+      // Navigate to Stats tab
+      fireEvent.click(screen.getByText('Stats'));
+      await waitFor(() => {
+        expect(screen.getByText('HP:')).toBeInTheDocument();
+        expect(screen.getByText('Base Stat Total:')).toBeInTheDocument();
+      });
+
+      // Navigate to Puzzle Matches tab
+      fireEvent.click(screen.getByText('Puzzle Matches'));
+      await waitFor(() => {
+        expect(screen.getByText('This Pokémon satisfies these constraints:')).toBeInTheDocument();
+        expect(screen.getByText('electric')).toBeInTheDocument();
+        expect(screen.getByText('kanto')).toBeInTheDocument();
+      });
+
+      // Close modal
+      const closeButton = screen.getByRole('button', { name: /close/i });
+      fireEvent.click(closeButton);
+
+      await waitFor(() => {
+        expect(screen.getAllByText('pikachu')).toHaveLength(1); // Only in list now
+      });
+    });
+  });
+
+  describe('Filter Combinations', () => {
+    it('applies multiple filter types simultaneously', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByText('Filters'));
+      
+      // Apply multiple filters
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Water'));
+        fireEvent.click(screen.getByLabelText('Gen 1'));
+        fireEvent.click(screen.getByLabelText('Kanto'));
+        fireEvent.click(screen.getByLabelText('First'));
+      });
+
+      // Should show Pokemon that match ALL criteria
+      await waitFor(() => {
+        expect(screen.getByText('squirtle')).toBeInTheDocument();
+        expect(screen.queryByText('piplup')).not.toBeInTheDocument(); // Gen 4, not Gen 1
+        expect(screen.queryByText('bulbasaur')).not.toBeInTheDocument(); // Not water type
+      });
+    });
+
+    it('handles legendary and mythical filters correctly', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('mewtwo')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByText('Filters'));
+      
+      // Filter for legendary Pokemon
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Legendary'));
+      });
+
+      await waitFor(() => {
+        expect(screen.getByText('mewtwo')).toBeInTheDocument();
+        expect(screen.queryByText('pikachu')).not.toBeInTheDocument();
+        expect(screen.getByText('1 Pokémon')).toBeInTheDocument();
+      });
+    });
+
+    it('correctly shows filter count badge', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByText('Filters'));
+      
+      // Apply three different types of filters
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Fire'));
+        fireEvent.click(screen.getByLabelText('Water'));
+        fireEvent.click(screen.getByLabelText('Gen 1'));
+        fireEvent.click(screen.getByLabelText('Legendary'));
+      });
+
+      // Should show badge with count of 4
+      await waitFor(() => {
+        expect(screen.getByText('4')).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Sort Functionality', () => {
+    it('sorts by different criteria correctly', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // Test sorting by base stat total
+      const sortSelect = screen.getByDisplayValue('Name');
+      fireEvent.change(sortSelect, { target: { value: 'base_stat_total' } });
+      
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Base Stat Total')).toBeInTheDocument();
+      });
+
+      // Test reverse order
+      const sortButton = screen.getByRole('button', { name: /sort/i });
+      fireEvent.click(sortButton);
+      
+      // Should show highest BST first (Mewtwo with 680)
+      await waitFor(() => {
+        const pokemonCards = screen.getAllByText(/BST:/);
+        expect(pokemonCards[0]).toHaveTextContent('680');
+      });
+    });
+
+    it('maintains sort order when applying filters', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // Set sort to BST descending
+      const sortSelect = screen.getByDisplayValue('Name');
+      fireEvent.change(sortSelect, { target: { value: 'base_stat_total' } });
+      fireEvent.click(screen.getByRole('button', { name: /sort/i }));
+
+      // Apply filter
+      fireEvent.click(screen.getByText('Filters'));
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Gen 1'));
+      });
+
+      // Sort order should be maintained within filtered results
+      await waitFor(() => {
+        expect(screen.getByDisplayValue('Base Stat Total')).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Search Integration', () => {
+    it('combines search with filters effectively', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // Search for Pokemon containing 'chu'
+      const searchInput = screen.getByPlaceholderText('Search Pokémon...');
+      fireEvent.change(searchInput, { target: { value: 'chu' } });
+      
+      await waitFor(() => {
+        expect(mockEnhancedPokemonSearch).toHaveBeenCalled();
+      });
+
+      // Apply additional filters to search results
+      fireEvent.click(screen.getByText('Filters'));
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Electric'));
+      });
+
+      // Should show Pokemon that match both search and filter criteria
+      await waitFor(() => {
+        expect(screen.getByText(/Pokémon/)).toBeInTheDocument();
+      });
+    });
+
+    it('clears filters when clearing search', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // Perform search
+      const searchInput = screen.getByPlaceholderText('Search Pokémon...');
+      fireEvent.change(searchInput, { target: { value: 'fire' } });
+      
+      await waitFor(() => {
+        expect(mockEnhancedPokemonSearch).toHaveBeenCalledWith(
+          expect.any(Array),
+          'fire',
+          50
+        );
+      });
+
+      // Clear search
+      fireEvent.change(searchInput, { target: { value: '' } });
+      
+      // Should show all Pokemon again
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+        expect(screen.getByText('6 Pokémon')).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('View Mode Persistence', () => {
+    it('maintains view mode when applying filters', async () => {
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // Switch to list view
+      const listButton = screen.getByTitle('List View');
+      fireEvent.click(listButton);
+      
+      await waitFor(() => {
+        expect(listButton).toHaveClass('bg-blue-600');
+      });
+
+      // Apply a filter
+      fireEvent.click(screen.getByText('Filters'));
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Fire'));
+      });
+
+      // Should maintain list view
+      await waitFor(() => {
+        expect(listButton).toHaveClass('bg-blue-600');
+      });
+    });
+  });
+
+  describe('Error Recovery', () => {
+    it('recovers gracefully from search errors', async () => {
+      mockEnhancedPokemonSearch.mockRejectedValueOnce(new Error('Search failed'));
+      
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+
+      // Perform search that will fail
+      const searchInput = screen.getByPlaceholderText('Search Pokémon...');
+      fireEvent.change(searchInput, { target: { value: 'test' } });
+      
+      await waitFor(() => {
+        expect(screen.getByText(/Search failed/)).toBeInTheDocument();
+      });
+
+      // Should be able to recover by performing another search
+      mockEnhancedPokemonSearch.mockResolvedValueOnce([convertedPokemon[0]]);
+      fireEvent.change(searchInput, { target: { value: 'bulba' } });
+      
+      await waitFor(() => {
+        expect(screen.getByText('bulbasaur')).toBeInTheDocument();
+      });
+    });
+  });
+
+  describe('Performance with Large Dataset', () => {
+    it('handles filtering on large datasets efficiently', async () => {
+      // Create a larger dataset
+      const largePokemonSet = Array.from({ length: 100 }, (_, i) => ({
+        ...mockPokemonDatabase[0],
+        id: i + 1,
+        name: `pokemon-${i + 1}`,
+        types: i % 2 === 0 ? 'fire' : 'water'
+      }));
+
+      mockGetAllPokemon.mockResolvedValue(largePokemonSet);
+      
+      render(<PokemonBrowserPage />);
+
+      await waitFor(() => {
+        expect(screen.getByText('pokemon-1')).toBeInTheDocument();
+      });
+
+      const startTime = performance.now();
+      
+      // Apply filter
+      fireEvent.click(screen.getByText('Filters'));
+      await waitFor(() => {
+        fireEvent.click(screen.getByLabelText('Fire'));
+      });
+
+      const endTime = performance.now();
+      const filterTime = endTime - startTime;
+      
+      // Should filter quickly even with large dataset
+      expect(filterTime).toBeLessThan(1000); // Less than 1 second
+      
+      await waitFor(() => {
+        expect(screen.getByText('50 Pokémon')).toBeInTheDocument(); // Half should be fire type
+      });
+    });
+  });
+});

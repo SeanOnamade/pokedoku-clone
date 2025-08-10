@@ -10,6 +10,13 @@ interface PokemonCardProps {
 }
 
 export default function PokemonCard({ pokemon, viewMode, onClick }: PokemonCardProps) {
+  // Handle keyboard navigation
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      onClick();
+    }
+  };
   // Get constraint color using the same function as puzzle constraints
   const getConstraintColor = (constraint: string): string => {
     // Handle undefined/null constraints
@@ -39,15 +46,28 @@ export default function PokemonCard({ pokemon, viewMode, onClick }: PokemonCardP
 
   // Calculate base stat total if not provided
   const getBaseStatTotal = (): number => {
-    return pokemon.base_stat_total || 
-           (pokemon.stats.hp + pokemon.stats.attack + pokemon.stats.defense + 
-            pokemon.stats.special_attack + pokemon.stats.special_defense + pokemon.stats.speed);
+    if (pokemon.base_stat_total !== undefined) {
+      return pokemon.base_stat_total;
+    }
+    
+    // Fallback to sum of individual stats if available
+    if (pokemon.stats) {
+      return pokemon.stats.hp + pokemon.stats.attack + pokemon.stats.defense + 
+             pokemon.stats.special_attack + pokemon.stats.special_defense + pokemon.stats.speed;
+    }
+    
+    // Default fallback
+    return 0;
   };
 
   if (viewMode === 'list') {
     return (
       <div
         onClick={onClick}
+        onKeyDown={handleKeyDown}
+        tabIndex={0}
+        role="button"
+        aria-label={`View details for ${pokemon.name}`}
         className="flex items-center p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 
                    hover:shadow-md hover:border-blue-300 dark:hover:border-blue-600 transition-all duration-200 cursor-pointer group"
       >
@@ -105,6 +125,10 @@ export default function PokemonCard({ pokemon, viewMode, onClick }: PokemonCardP
   return (
     <div
       onClick={onClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
+      role="button"
+      aria-label={`View details for ${pokemon.name}`}
       className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 
                  hover:shadow-lg hover:border-blue-300 dark:hover:border-blue-600 hover:-translate-y-1 
                  transition-all duration-200 cursor-pointer group overflow-hidden"

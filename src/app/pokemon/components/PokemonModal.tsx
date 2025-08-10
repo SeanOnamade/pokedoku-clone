@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Pokemon } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,6 +11,26 @@ interface PokemonModalProps {
 
 export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
   const [activeTab, setActiveTab] = useState<'overview' | 'stats' | 'constraints'>('overview');
+  const modalRef = useRef<HTMLDivElement>(null);
+
+  // Handle escape key
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
+
+  // Handle click outside
+  const handleOverlayClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) {
+      onClose();
+    }
+  };
 
   // Get constraint color using the same function as puzzle constraints
   const getConstraintColor = (constraint: string): string => {
@@ -100,8 +120,17 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
   const constraintMatches = getConstraintMatches();
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden">
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+      onClick={handleOverlayClick}
+    >
+      <div 
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pokemon-modal-title"
+        className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-hidden"
+      >
         
         {/* Header */}
         <div className="p-6 border-b border-gray-200 dark:border-gray-700">
@@ -127,9 +156,9 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
                     <Sparkles className="w-5 h-5 text-purple-500" />
                   )}
                 </div>
-                <h2 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {pokemon.name}
-                </h2>
+                                    <h2 id="pokemon-modal-title" className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                      {pokemon.name}
+                    </h2>
                 <div className="flex gap-2 mt-2">
                   {pokemon.types.map((type) => (
                     <Badge
@@ -147,6 +176,7 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
               size="sm"
               onClick={onClose}
               className="p-2"
+              aria-label="Close modal"
             >
               <X className="w-5 h-5" />
             </Button>

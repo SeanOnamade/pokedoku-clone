@@ -1,0 +1,69 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { jest } from '@jest/globals';
+
+// Mock all dependencies to avoid complex setup
+jest.mock('@/lib/supabase', () => ({
+  isDatabasePopulated: jest.fn().mockResolvedValue(false),
+  getAllPokemon: jest.fn().mockResolvedValue([]),
+  convertSupabasePokemonToPokemon: jest.fn()
+}));
+
+jest.mock('@/lib/fuzzySearch', () => ({
+  enhancedPokemonSearch: jest.fn().mockResolvedValue([])
+}));
+
+jest.mock('@/hooks/useDebounce', () => ({
+  useDebounceCallback: jest.fn((fn) => fn)
+}));
+
+// Mock AuthProvider to avoid context issues
+jest.mock('@/components/AuthProvider', () => ({
+  useAuth: () => ({
+    user: null,
+    loading: false,
+    signInWithGoogle: jest.fn(),
+    signOut: jest.fn()
+  })
+}));
+
+jest.mock('@/components/Header', () => {
+  return function MockHeader() {
+    return <div data-testid="header">Header</div>;
+  };
+});
+
+// Import the component after mocking
+import PokemonBrowserPage from '@/app/pokemon/page';
+
+describe('Pokemon Browser Page', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('renders the page with header and title', async () => {
+    render(<PokemonBrowserPage />);
+    
+    // Check for main elements
+    expect(screen.getByTestId('header')).toBeInTheDocument();
+    expect(screen.getByText('Pokédex')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search Pokémon...')).toBeInTheDocument();
+  });
+
+  it('shows error state when database is not populated', async () => {
+    render(<PokemonBrowserPage />);
+    
+    // Wait for error message to appear
+    await screen.findByText(/Pokemon database is not available/i);
+    expect(screen.getByText(/Please try again later/i)).toBeInTheDocument();
+  });
+
+  it('shows try again button in error state', async () => {
+    render(<PokemonBrowserPage />);
+    
+    // Wait for error state and check for button
+    await screen.findByText(/Pokemon database is not available/i);
+    const tryAgainButton = screen.getByText('Try Again');
+    expect(tryAgainButton).toBeInTheDocument();
+  });
+});
