@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Settings, Image } from 'lucide-react';
+import { Settings, Image, BookOpen } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import AuthModal from './AuthModal';
 import Link from 'next/link';
@@ -40,6 +40,16 @@ export default function Header() {
               
               {/* Action Buttons */}
               <div className="flex items-center space-x-1">
+                {/* Pokédex Button */}
+                <Link href="/pokemon">
+                  <button
+                    className="bg-white/20 hover:bg-white/40 text-white p-1.5 sm:p-2 rounded-md transition-all duration-200 backdrop-blur-sm border border-white/30 hover:border-white/50"
+                    title="Pokédex"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-label="Pokédex" />
+                  </button>
+                </Link>
+
                 {/* Gallery Button - Only show for authenticated users */}
                 <Link href="/gallery">
                   <button
@@ -69,6 +79,16 @@ export default function Header() {
             </div>
           ) : (
             <div className="flex items-center space-x-1">
+              {/* Pokédex Button for non-authenticated users */}
+              <Link href="/pokemon">
+                <button
+                  className="bg-white/20 hover:bg-white/40 text-white p-1.5 sm:p-2 rounded-md transition-all duration-200 backdrop-blur-sm border border-white/30 hover:border-white/50"
+                  title="Pokédex"
+                >
+                  <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-label="Pokédex" />
+                </button>
+              </Link>
+
               {/* Settings Button for non-authenticated users */}
               <button
                 onClick={() => setShowSettingsModal(true)}

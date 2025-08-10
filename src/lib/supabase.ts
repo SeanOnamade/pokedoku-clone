@@ -49,6 +49,7 @@ export interface SupabasePokemon {
   region: string;
   is_legendary: boolean;
   is_mythical: boolean;
+  color?: string;
   evolves_from?: string;
   evolution_stage: 'basic' | 'first' | 'second' | 'final';
   sprite_url?: string;
@@ -98,7 +99,7 @@ export function convertSupabasePokemonToPokemon(sp: SupabasePokemon): Pokemon {
     abilities: sp.abilities || [],
     hidden_ability: '',
     sprite_url: sp.sprite_url || '',
-    color: 'unknown',
+    color: sp.color || 'unknown',
     is_legendary: sp.is_legendary,
     is_mythical: sp.is_mythical,
     // Special category fields
