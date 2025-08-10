@@ -5,12 +5,30 @@ import './globals.css';
 import { AuthProvider } from '@/components/AuthProvider';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ToastProvider } from '@/components/ui/toast';
 
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Pokedoku Clone',
+  title: 'Pokédoku',
   description: 'A daily puzzle game combining Pokémon knowledge with grid-based logic puzzles',
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' }
+    ],
+    apple: [
+      { url: '/apple-touch-icon.svg', sizes: '180x180', type: 'image/svg+xml' }
+    ]
+  },
+  manifest: '/manifest.json',
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#3b82f6',
 };
 
 export default function RootLayout({
@@ -24,7 +42,9 @@ export default function RootLayout({
         <ErrorBoundary>
           <AuthProvider>
             <SettingsProvider>
-              {children}
+              <ToastProvider>
+                {children}
+              </ToastProvider>
             </SettingsProvider>
           </AuthProvider>
         </ErrorBoundary>

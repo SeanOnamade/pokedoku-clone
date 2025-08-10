@@ -15,6 +15,7 @@ export interface PuzzleCompletion {
   wrong_guesses: number;
   difficulty_score?: number;
   performance_percentage?: number;
+  pokemon_used?: number[]; // Array of Pokemon IDs used in this puzzle
   completed_at: string; // ISO timestamp
   created_at: string; // ISO timestamp
   
@@ -39,6 +40,7 @@ export interface PuzzleCompletionInsert {
   wrong_guesses?: number;
   difficulty_score?: number;
   performance_percentage?: number;
+  pokemon_used?: number[]; // Array of Pokemon IDs used in this puzzle
 }
 
 // Gallery filter options

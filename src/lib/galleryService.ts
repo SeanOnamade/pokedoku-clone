@@ -1,6 +1,22 @@
 import { supabase } from './supabase';
 import { PuzzleCompletion, PuzzleCompletionInsert, GalleryFilters, GalleryResponse, GalleryPagination } from '@/types/gallery';
 import { calculatePerformancePercentage, ScoringFactors } from './scoring';
+import { AchievementService } from './achievements';
+
+/**
+ * Extract Pokemon IDs from completed grid
+ */
+function extractPokemonIds(completedGrid: any[][]): number[] {
+  const pokemonIds: number[] = [];
+  for (const row of completedGrid) {
+    for (const cell of row) {
+      if (cell?.pokemon?.id) {
+        pokemonIds.push(cell.pokemon.id);
+      }
+    }
+  }
+  return pokemonIds;
+}
 
 /**
  * Save a completed puzzle to the gallery
@@ -28,6 +44,10 @@ export async function savePuzzleCompletion(completionData: {
       return null;
     }
 
+    // Extract Pokemon IDs from the completed grid
+    const pokemonUsed = extractPokemonIds(completionData.completedGrid);
+    console.log(`🎯 Pokemon used in this puzzle:`, pokemonUsed);
+
     // Calculate performance percentage if scoring factors provided
     let performancePercentage: number | undefined;
     if (completionData.scoringFactors) {
@@ -50,6 +70,7 @@ export async function savePuzzleCompletion(completionData: {
       wrong_guesses: completionData.wrongGuesses,
       difficulty_score: completionData.difficultyScore,
       performance_percentage: performancePercentage,
+      pokemon_used: pokemonUsed, // Track Pokemon used for achievements
     };
 
     // Insert into database
@@ -65,6 +86,24 @@ export async function savePuzzleCompletion(completionData: {
     }
 
     console.log('✅ Puzzle completion saved to gallery:', data.id);
+
+    // Track Pokemon usage for achievements (async, don't wait)
+    if (pokemonUsed.length > 0) {
+      AchievementService.recordPokemonUsage(user.id, pokemonUsed)
+        .then(newUnlocks => {
+          if (newUnlocks.length > 0) {
+            console.log('🏆 New achievements unlocked:', newUnlocks);
+            // Dispatch custom event for toast notifications
+            window.dispatchEvent(new CustomEvent('achievementUnlocked', {
+              detail: { achievementIds: newUnlocks }
+            }));
+          }
+        })
+        .catch(err => {
+          console.error('Error updating achievements:', err);
+        });
+    }
+
     return data as PuzzleCompletion;
 
   } catch (error) {
@@ -223,6 +262,9 @@ export async function getUserGalleryStats(): Promise<{
   dailyCompleted: number;
   randomCompleted: number;
   averageScore: number;
+  bestScore: number;
+  fastestTime: number | null;
+  currentStreak: number;
   gradeDistribution: Record<string, number>;
   favoriteGridSize: string;
 } | null> {
@@ -235,7 +277,7 @@ export async function getUserGalleryStats(): Promise<{
 
     const { data, error } = await supabase
       .from('user_puzzle_completions')
-      .select('puzzle_type, score, grade, grid_size')
+      .select('puzzle_type, score, grade, grid_size, completion_time, completed_at')
       .eq('user_id', user.id);
 
     if (error || !data) {
@@ -247,6 +289,18 @@ export async function getUserGalleryStats(): Promise<{
     const dailyCompleted = data.filter(p => p.puzzle_type === 'daily').length;
     const randomCompleted = data.filter(p => p.puzzle_type === 'random').length;
     const averageScore = data.reduce((sum, p) => sum + p.score, 0) / totalCompleted || 0;
+
+    // Best score
+    const bestScore = Math.max(...data.map(p => p.score), 0);
+
+    // Fastest completion time (in seconds)
+    const fastestTime = data.reduce((fastest, p) => {
+      if (!p.completion_time) return fastest;
+      return fastest === null ? p.completion_time : Math.min(fastest, p.completion_time);
+    }, null as number | null);
+
+    // Calculate current streak (consecutive days)
+    const currentStreak = calculateDailyStreak(data.filter(p => p.puzzle_type === 'daily'));
 
     // Grade distribution
     const gradeDistribution: Record<string, number> = {};
@@ -267,6 +321,9 @@ export async function getUserGalleryStats(): Promise<{
       dailyCompleted,
       randomCompleted,
       averageScore: Math.round(averageScore),
+      bestScore,
+      fastestTime,
+      currentStreak,
       gradeDistribution,
       favoriteGridSize,
     };
@@ -275,4 +332,38 @@ export async function getUserGalleryStats(): Promise<{
     console.error('Unexpected error fetching gallery stats:', error);
     return null;
   }
+}
+
+/**
+ * Calculate current daily puzzle streak
+ */
+function calculateDailyStreak(dailyPuzzles: any[]): number {
+  if (dailyPuzzles.length === 0) return 0;
+
+  // Sort by completion date (most recent first)
+  const sortedPuzzles = dailyPuzzles
+    .map(p => new Date(p.completed_at))
+    .sort((a, b) => b.getTime() - a.getTime());
+
+  let streak = 0;
+  let currentDate = new Date();
+  currentDate.setHours(0, 0, 0, 0); // Start of today
+
+  for (const puzzleDate of sortedPuzzles) {
+    const puzzleDateOnly = new Date(puzzleDate);
+    puzzleDateOnly.setHours(0, 0, 0, 0);
+
+    const daysDiff = Math.floor((currentDate.getTime() - puzzleDateOnly.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (daysDiff === streak) {
+      // Consecutive day
+      streak++;
+      currentDate.setDate(currentDate.getDate() - 1);
+    } else {
+      // Break in streak
+      break;
+    }
+  }
+
+  return streak;
 }

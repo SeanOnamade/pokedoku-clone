@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background circle -->
+  <circle cx="90" cy="90" r="85" fill="#ffffff" stroke="#1f2937" stroke-width="10"/>
+  
+  <!-- Top half (red) -->
+  <path d="M 10,90 A 80,80 0 0,1 170,90 Z" fill="#dc2626"/>
+  
+  <!-- Bottom half (white) -->
+  <path d="M 10,90 A 80,80 0 0,0 170,90 Z" fill="#ffffff"/>
+  
+  <!-- Center line -->
+  <line x1="10" y1="90" x2="170" y2="90" stroke="#1f2937" stroke-width="8"/>
+  
+  <!-- Center circle (outer) -->
+  <circle cx="90" cy="90" r="25" fill="#ffffff" stroke="#1f2937" stroke-width="8"/>
+  
+  <!-- Center circle (inner) -->
+  <circle cx="90" cy="90" r="12" fill="#1f2937"/>
+  
+  <!-- Highlight on top -->
+  <ellipse cx="75" cy="45" rx="15" ry="10" fill="#ef4444" opacity="0.7"/>
+</svg>
