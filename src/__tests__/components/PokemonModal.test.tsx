@@ -12,6 +12,7 @@ const mockPokemon: Pokemon = {
   types: ['electric'],
   generation: 1,
   region: 'kanto',
+  evolution_chain_id: 10,
   evolution_stage: 'basic',
   is_legendary: false,
   is_mythical: false,
@@ -41,6 +42,7 @@ const mockLegendaryPokemon: Pokemon = {
   id: 150,
   name: 'mewtwo',
   types: ['psychic'],
+  evolution_chain_id: 150,
   is_legendary: true,
   base_stat_total: 680,
   sprite_url: 'https://example.com/mewtwo.png',
@@ -229,7 +231,9 @@ describe('PokemonModal Component', () => {
 
       // Click on the overlay (background)
       const overlay = document.querySelector('.fixed.inset-0');
-      fireEvent.click(overlay as Element);
+      if (overlay) {
+        fireEvent.click(overlay);
+      }
 
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
@@ -239,7 +243,9 @@ describe('PokemonModal Component', () => {
 
       // Click on the modal content
       const modalContent = document.querySelector('.bg-white');
-      fireEvent.click(modalContent as Element);
+      if (modalContent) {
+        fireEvent.click(modalContent);
+      }
 
       expect(mockOnClose).not.toHaveBeenCalled();
     });
