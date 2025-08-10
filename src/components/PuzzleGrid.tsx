@@ -13,6 +13,7 @@ import { savePuzzleCompletion } from '@/lib/galleryService';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
 import { RotateCcw } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
+import { getConstraintColor } from '@/lib/pokemonTypeColors';
 
 // Interface for the puzzle data that PuzzleGrid expects
 interface DailyPuzzleData {
@@ -497,26 +498,7 @@ export default function PuzzleGrid({
 
   const elapsedTime = currentTime - startTime;
 
-  const getConstraintColor = (constraint: string, index: number): string => {
-    // Handle undefined/null constraints
-    if (!constraint || typeof constraint !== 'string') {
-      return 'bg-gray-500';
-    }
-    
-    // Simple hash function to assign colors consistently
-    const hash = constraint.split('').reduce((a, b) => {
-      a = ((a << 5) - a) + b.charCodeAt(0);
-      return a & a;
-    }, 0);
-    
-    const colors = [
-      'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-purple-500', 
-      'bg-yellow-500', 'bg-pink-500', 'bg-indigo-500', 'bg-cyan-500',
-      'bg-orange-500', 'bg-teal-500', 'bg-lime-500', 'bg-rose-500'
-    ];
-    
-    return colors[Math.abs(hash) % colors.length];
-  };
+
 
   if (puzzleLoading) {
     return (
@@ -712,7 +694,7 @@ export default function PuzzleGrid({
           {currentPuzzle.constraints.columns.map((constraint, index) => (
               <div key={index} className="constraint-col mx-1 sm:mx-1">
                 <ConstraintPopup constraint={constraint}>
-                  <span className={`constraint-label ${getConstraintColor(constraint, index)}`}>
+                  <span className={`constraint-label ${getConstraintColor(constraint)}`}>
                     {getConstraintDisplayName(constraint)}
               </span>
                 </ConstraintPopup>
@@ -740,7 +722,7 @@ export default function PuzzleGrid({
                 {/* Row constraint */}
               <div className="constraint-row">
                   <ConstraintPopup constraint={currentPuzzle.constraints.rows[rowIndex]}>
-                    <span className={`constraint-label ${getConstraintColor(currentPuzzle.constraints.rows[rowIndex], rowIndex)}`}>
+                    <span className={`constraint-label ${getConstraintColor(currentPuzzle.constraints.rows[rowIndex])}`}>
                       {getConstraintDisplayName(currentPuzzle.constraints.rows[rowIndex])}
                 </span>
                   </ConstraintPopup>

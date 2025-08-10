@@ -125,13 +125,13 @@ describe('PokemonFilters Component', () => {
       ];
 
       typeOptions.forEach(type => {
-        expect(screen.getByLabelText(type)).toBeInTheDocument();
+        expect(screen.getByText(type)).toBeInTheDocument();
       });
     });
 
     it('calls onFiltersChange when type is selected', () => {
-      const fireCheckbox = screen.getByLabelText('Fire');
-      fireEvent.click(fireCheckbox);
+      const fireButton = screen.getByText('Fire');
+      fireEvent.click(fireButton);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         types: ['Fire']
@@ -139,11 +139,11 @@ describe('PokemonFilters Component', () => {
     });
 
     it('handles multiple type selections', () => {
-      const fireCheckbox = screen.getByLabelText('Fire');
-      const waterCheckbox = screen.getByLabelText('Water');
+      const fireButton = screen.getByText('Fire');
+      const waterButton = screen.getByText('Water');
       
-      fireEvent.click(fireCheckbox);
-      fireEvent.click(waterCheckbox);
+      fireEvent.click(fireButton);
+      fireEvent.click(waterButton);
 
       expect(mockOnFiltersChange).toHaveBeenCalledWith({
         types: ['Fire']

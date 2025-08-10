@@ -3,6 +3,7 @@ import { Pokemon } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { X, Crown, Sparkles, Star, Zap, Shield, Heart, Target, Activity, Wind } from 'lucide-react';
+import { getConstraintColor } from '@/lib/pokemonTypeColors';
 
 interface PokemonModalProps {
   pokemon: Pokemon;
@@ -32,27 +33,7 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
     }
   };
 
-  // Get constraint color using the same function as puzzle constraints
-  const getConstraintColor = (constraint: string): string => {
-    // Handle undefined/null constraints
-    if (!constraint || typeof constraint !== 'string') {
-      return 'bg-gray-500';
-    }
-    
-    // Simple hash function to assign colors consistently (same as puzzle)
-    const hash = constraint.split('').reduce((a, b) => {
-      a = ((a << 5) - a) + b.charCodeAt(0);
-      return a & a;
-    }, 0);
-    
-    const colors = [
-      'bg-red-500', 'bg-blue-500', 'bg-green-500', 'bg-purple-500', 
-      'bg-yellow-500', 'bg-pink-500', 'bg-indigo-500', 'bg-cyan-500',
-      'bg-orange-500', 'bg-teal-500', 'bg-lime-500', 'bg-rose-500'
-    ];
-    
-    return colors[Math.abs(hash) % colors.length];
-  };
+
 
   // Calculate base stat total
   const getBaseStatTotal = (): number => {
@@ -163,7 +144,7 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
                   {pokemon.types.map((type) => (
                     <Badge
                       key={type}
-                      className={`${getConstraintColor(type)} text-white`}
+                      variant={type.toLowerCase() as any}
                     >
                       {type}
                     </Badge>

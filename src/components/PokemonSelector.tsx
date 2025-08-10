@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Pokemon } from '@/types';
 import { pokeApiService } from '@/lib/pokeapi';
 import { ConstraintEngine } from '@/lib/constraints';
@@ -30,6 +30,7 @@ export default function PokemonSelector({
   const [loading, setLoading] = useState(false);
   const [useSupabase, setUseSupabase] = useState(false);
   const [allPokemon, setAllPokemon] = useState<Pokemon[]>([]);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Check if Supabase database is available and load Pokemon data
   useEffect(() => {
@@ -67,6 +68,13 @@ export default function PokemonSelector({
       setSearchResults([]);
       setError('');
       setLoading(false);
+      
+      // Auto-focus the search input on desktop (not mobile to avoid virtual keyboard)
+      setTimeout(() => {
+        if (searchInputRef.current && window.innerWidth >= 768) {
+          searchInputRef.current.focus();
+        }
+      }, 100); // Small delay to ensure modal is fully rendered
     } else {
       // Clear revealed Pokemon when modal closes
       setRevealedPokemon(new Set());
@@ -320,6 +328,7 @@ export default function PokemonSelector({
 
           <div className="flex space-x-2">
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => {

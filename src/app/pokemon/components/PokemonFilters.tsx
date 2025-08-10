@@ -3,6 +3,7 @@ import { PokemonFilters } from '../page';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Filter, X, ChevronDown, SortAsc, SortDesc } from 'lucide-react';
+import { getPokemonTypeColors } from '@/lib/pokemonTypeColors';
 
 interface PokemonFiltersProps {
   filters: PokemonFilters;
@@ -156,18 +157,24 @@ export default function PokemonFiltersComponent({ filters, onFiltersChange, tota
             <h3 className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>
               Types
             </h3>
-            <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-              {typeOptions.map(type => (
-                <label key={type} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={filters.types?.includes(type) || false}
-                    onChange={(e) => handleMultiSelectChange('types', type, e.target.checked)}
-                    className="rounded"
-                  />
-                  <span>{type}</span>
-                </label>
-              ))}
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+              {typeOptions.map(type => {
+                const isSelected = filters.types?.includes(type) || false;
+                return (
+                  <button
+                    key={type}
+                    onClick={() => handleMultiSelectChange('types', type, !isSelected)}
+                    className={`transition-all transform ${isSelected ? 'scale-105 ring-2 ring-offset-2 ring-blue-400 shadow-lg' : 'opacity-70 hover:opacity-100 hover:scale-102'}`}
+                  >
+                    <Badge
+                      variant={type.toLowerCase() as any}
+                      className={`cursor-pointer px-4 py-2 text-sm font-bold ${isSelected ? 'shadow-md' : ''}`}
+                    >
+                      {type}
+                    </Badge>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

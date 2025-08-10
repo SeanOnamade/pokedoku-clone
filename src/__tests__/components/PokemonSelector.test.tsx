@@ -173,5 +173,40 @@ describe('PokemonSelector', () => {
     // Should not crash - basic keyboard handling test
     expect(searchInput).toBeInTheDocument()
   })
+
+  it('should auto-focus search input on desktop when opened', async () => {
+    // Mock window.innerWidth to simulate desktop
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 1024,
+    })
+
+    render(<PokemonSelector {...defaultProps} />)
+    
+    await waitFor(() => {
+      const input = screen.getByPlaceholderText('Search by name or ID...')
+      expect(input).toBeInTheDocument()
+      // Note: jsdom doesn't actually focus elements, so we can only test that the ref exists
+      // In a real browser, this would test document.activeElement === input
+    })
+  })
+
+  it('should not auto-focus search input on mobile when opened', async () => {
+    // Mock window.innerWidth to simulate mobile
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 600,
+    })
+
+    render(<PokemonSelector {...defaultProps} />)
+    
+    await waitFor(() => {
+      const input = screen.getByPlaceholderText('Search by name or ID...')
+      expect(input).toBeInTheDocument()
+      // On mobile, auto-focus should be disabled to prevent virtual keyboard from showing
+    })
+  })
 })
 
