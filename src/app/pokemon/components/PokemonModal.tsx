@@ -51,17 +51,17 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
   };
 
   // Format height and weight
-  const formatHeight = (decimeters: number): string => {
-    const meters = Math.round(decimeters / 10 * 100) / 100; // Round to 2 decimal places
+  const formatHeight = (meters: number): string => {
+    const roundedMeters = Math.round(meters * 100) / 100; // Round to 2 decimal places
     const feet = Math.floor(meters * 3.28084);
     const inches = Math.round((meters * 3.28084 - feet) * 12);
-    return `${meters}m (${feet}'${inches}")`;
+    return `${roundedMeters}m (${feet}'${inches}")`;
   };
 
-  const formatWeight = (hectograms: number): string => {
-    const kg = Math.round(hectograms / 10 * 100) / 100; // Round to 2 decimal places
+  const formatWeight = (kg: number): string => {
+    const roundedKg = Math.round(kg * 100) / 100; // Round to 2 decimal places
     const lbs = Math.round(kg * 2.20462);
-    return `${kg}kg (${lbs} lbs)`;
+    return `${roundedKg}kg (${lbs} lbs)`;
   };
 
   // Get constraint matches for this Pokemon
