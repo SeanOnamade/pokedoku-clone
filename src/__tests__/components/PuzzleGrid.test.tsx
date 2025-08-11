@@ -12,6 +12,27 @@ jest.mock('@/lib/puzzleGenerator', () => ({
   },
 }))
 
+// Mock the puzzle sharing service
+jest.mock('@/lib/puzzleSharing', () => ({
+  PuzzleSharingService: {
+    createSharedPuzzle: jest.fn(() => Promise.resolve({ share_code: 'TEST123' })),
+    getSharedPuzzleByCode: jest.fn(() => Promise.resolve(null)),
+    getSharedPuzzles: jest.fn(() => Promise.resolve([])),
+  },
+}))
+
+// Mock the SharePuzzleModal component
+jest.mock('@/components/puzzle-sharing/SharePuzzleModal', () => {
+  return function MockSharePuzzleModal({ isOpen, onClose }: any) {
+    if (!isOpen) return null
+    return (
+      <div data-testid="share-puzzle-modal">
+        <button onClick={onClose}>Close Share Modal</button>
+      </div>
+    )
+  }
+})
+
 // Mock the PokemonSelector component
 jest.mock('@/components/PokemonSelector', () => {
   return function MockPokemonSelector({ isOpen, onClose, onSelect }: any) {
