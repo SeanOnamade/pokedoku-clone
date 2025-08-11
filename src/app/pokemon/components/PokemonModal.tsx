@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { X, Crown, Sparkles, Star, Zap, Shield, Heart, Target, Activity, Wind } from 'lucide-react';
 import { getConstraintColor } from '@/lib/pokemonTypeColors';
+import EvolutionTree from './EvolutionTree';
 
 interface PokemonModalProps {
   pokemon: Pokemon;
@@ -11,7 +12,7 @@ interface PokemonModalProps {
 }
 
 export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'stats' | 'constraints'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'stats' | 'constraints' | 'evolution'>('overview');
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Handle escape key
@@ -170,7 +171,8 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
             {[
               { id: 'overview', label: 'Overview' },
               { id: 'stats', label: 'Stats' },
-              { id: 'constraints', label: 'Puzzle Matches' }
+              { id: 'constraints', label: 'Puzzle Matches' },
+              { id: 'evolution', label: 'Evolution Tree' }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -323,6 +325,13 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
                   💡 Tip: Use these constraint matches to help solve puzzles! This Pokémon satisfies {constraintMatches.length} different puzzle requirements.
                 </p>
               </div>
+            </div>
+          )}
+
+          {/* Evolution Tree Tab */}
+          {activeTab === 'evolution' && (
+            <div>
+              <EvolutionTree pokemon={pokemon} />
             </div>
           )}
         </div>
