@@ -212,7 +212,7 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
   const parsePokeAPIEvolutionChain = (chain: PokeAPIEvolutionChain, allPokemon: EvolutionPokemon[]): EvolutionPokemon[][] => {
     const stages: EvolutionPokemon[][] = [];
     
-    // Helper function to traverse the evolution tree
+    // Helper function to traverse the evolution tree and assign stages correctly
     const traverse = (node: PokeAPIEvolutionChain, currentStage: number = 0) => {
       const pokemonName = node.species.name;
       const pokemon = allPokemon.find(p => p.name === pokemonName);
@@ -223,32 +223,34 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
           stages.push([]);
         }
         
-        // Add this Pokemon to the current stage
+        // Add this Pokemon to the current stage (avoid duplicates)
         if (!stages[currentStage].find(p => p.name === pokemonName)) {
           stages[currentStage].push(pokemon);
         }
       }
       
-      // Process all evolutions (next stage)
+      // Process all evolutions (they go to the next stage)
       for (const evolution of node.evolves_to) {
         traverse(evolution, currentStage + 1);
       }
     };
     
-    // Start traversal from the root
+    // Start traversal from the root (base Pokemon)
     traverse(chain, 0);
     
-    // Remove empty stages and sort each stage by Pokedex number
-    return stages.filter(stage => stage.length > 0)
-                 .map(stage => stage.sort((a, b) => a.id - b.id));
+    // Clean up: remove empty stages and sort each stage by Pokedex number
+    const cleanStages = stages.filter(stage => stage.length > 0)
+                              .map(stage => stage.sort((a, b) => a.id - b.id));
+    
+    return cleanStages;
   };
 
-  // Build evolution tree using PokeAPI data if available, fallback to heuristics
+  // Build evolution tree using PokeAPI data primarily, with minimal fallbacks
   const buildEvolutionTree = async (pokemon: EvolutionPokemon[], chainId?: number) => {
     if (pokemon.length === 0) return [];
     if (pokemon.length === 1) return [pokemon];
 
-    // If we have a chain ID, try to fetch the actual PokeAPI evolution chain
+    // PRIMARY: Use PokeAPI evolution chain data
     if (chainId) {
       try {
         const response = await fetch(`https://pokeapi.co/api/v2/evolution-chain/${chainId}/`);
@@ -256,6 +258,7 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
           const data = await response.json();
           const stages = parsePokeAPIEvolutionChain(data.chain, pokemon);
           if (stages.length > 0) {
+            console.log(`✅ Using PokeAPI data for chain ${chainId}:`, stages.map(stage => stage.map(p => p.name)));
             return stages;
           }
         }
@@ -264,71 +267,11 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
       }
     }
     
-    // Fallback to heuristic-based logic for known families
-    const pokemonNames = pokemon.map(p => p.name);
-    
-    // Eevee family - special case
-    if (pokemonNames.includes('eevee')) {
-      const eevee = pokemon.find(p => p.name === 'eevee');
-      const eeveelutions = pokemon.filter(p => p.name !== 'eevee').sort((a, b) => a.id - b.id);
-      
-      const stages = [];
-      if (eevee) stages.push([eevee]);
-      if (eeveelutions.length > 0) stages.push(eeveelutions);
-      return stages;
-    }
-    
-    // Wooper family - handle regional split (separate evolution paths)
-    if (pokemonNames.includes('wooper') || pokemonNames.includes('wooper-paldea')) {
-      const stages = [];
-      
-      // Stage 1: Both Wooper forms (but they evolve separately)
-      const stage1 = [];
-      const regularWooper = pokemon.find(p => p.name === 'wooper');
-      const paldeanWooper = pokemon.find(p => p.name === 'wooper-paldea');
-      if (regularWooper) stage1.push(regularWooper);
-      if (paldeanWooper) stage1.push(paldeanWooper);
-      if (stage1.length > 0) stages.push(stage1);
-      
-      // Stage 2: Their respective evolutions (separate paths)
-      const stage2 = [];
-      const quagsire = pokemon.find(p => p.name === 'quagsire');
-      const clodsire = pokemon.find(p => p.name === 'clodsire');
-      if (quagsire) stage2.push(quagsire);
-      if (clodsire) stage2.push(clodsire);
-      if (stage2.length > 0) stages.push(stage2);
-      
-      return stages;
-    }
-    
-    // Applin family - complex branching with Dipplin → Hydrapple
-    if (pokemonNames.includes('applin')) {
-      const stages = [];
-      
-      const applin = pokemon.find(p => p.name === 'applin');
-      if (applin) stages.push([applin]);
-      
-      // Stage 2: Terminal evolutions + Dipplin (which continues)
-      const stage2 = [];
-      const flapple = pokemon.find(p => p.name === 'flapple');
-      const appletun = pokemon.find(p => p.name === 'appletun');
-      const dipplin = pokemon.find(p => p.name === 'dipplin');
-      if (flapple) stage2.push(flapple);
-      if (appletun) stage2.push(appletun);
-      if (dipplin) stage2.push(dipplin);
-      if (stage2.length > 0) stages.push(stage2);
-      
-      // Stage 3: Hydrapple (evolves from Dipplin only)
-      const hydrapple = pokemon.find(p => p.name === 'hydrapple');
-      if (hydrapple) stages.push([hydrapple]);
-      
-      return stages;
-    }
-    
-    // Default: Sort by Pokedex number and use simple staging
+    // FALLBACK: Basic staging by Pokedex number (minimal heuristics)
+    console.log(`⚠️ Using fallback logic for Pokemon:`, pokemon.map(p => p.name));
     const sortedPokemon = [...pokemon].sort((a, b) => a.id - b.id);
     
-    // For 2 Pokemon, simple two-stage evolution
+    // Simple case: 2 Pokemon = 2-stage evolution
     if (sortedPokemon.length === 2) {
       return [
         [sortedPokemon[0]],
@@ -336,16 +279,31 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
       ];
     }
     
-    // For 3 Pokemon, likely 3-stage evolution
+    // Simple case: 3 Pokemon = 3-stage evolution (unless IDs suggest branching)
     if (sortedPokemon.length === 3) {
-      return [
-        [sortedPokemon[0]],
-        [sortedPokemon[1]],
-        [sortedPokemon[2]]
-      ];
+      const [first, second, third] = sortedPokemon;
+      
+      // Check if middle Pokemon is much closer to first (suggesting branching)
+      const gap1to2 = second.id - first.id;
+      const gap2to3 = third.id - second.id;
+      
+      if (gap1to2 <= 2 && gap2to3 > 10) {
+        // Likely branching: first evolves into second and third
+        return [
+          [first],
+          [second, third]
+        ];
+      } else {
+        // Likely linear: first → second → third
+        return [
+          [first],
+          [second],
+          [third]
+        ];
+      }
     }
     
-    // For more complex cases, group by ID proximity
+    // Complex case: Group by ID gaps (heuristic for branching)
     const stages: EvolutionPokemon[][] = [];
     let currentStage: EvolutionPokemon[] = [sortedPokemon[0]];
     
@@ -353,11 +311,12 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
       const current = sortedPokemon[i];
       const previous = sortedPokemon[i - 1];
       
-      // If there's a big gap in ID numbers, start new stage
+      // If there's a significant gap, start new stage
       if (current.id - previous.id > 5) {
         stages.push([...currentStage]);
         currentStage = [current];
       } else {
+        // Close IDs likely belong to same stage (branching)
         currentStage.push(current);
       }
     }
