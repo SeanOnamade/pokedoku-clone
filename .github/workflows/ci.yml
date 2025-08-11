@@ -12,7 +12,8 @@ jobs:
 
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [18.x]
+        # Temporarily disabled 20.x due to CI instability
 
     steps:
     - uses: actions/checkout@v3

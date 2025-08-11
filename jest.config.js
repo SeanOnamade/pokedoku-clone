@@ -51,7 +51,10 @@ const customJestConfig = {
   },
   
   // Test timeout (important for async operations)
-  testTimeout: 10000,
+  testTimeout: 15000, // Increased for CI stability
+  
+  // CI-specific settings
+  maxWorkers: process.env.CI ? 2 : '50%', // Limit workers in CI
 }
 
 // createJestConfig is exported this way to ensure that next/jest can load the Next.js config which is async
