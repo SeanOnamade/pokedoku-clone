@@ -16,6 +16,7 @@ interface EvolutionPokemon {
   evolution_item?: string;
   evolution_min_level?: number;
   evolution_conditions: any;
+  evolution_stage?: string;
   is_legendary: boolean;
   is_mythical: boolean;
   types: string[];
@@ -120,6 +121,7 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
           evolution_item,
           evolution_min_level,
           evolution_conditions,
+          evolution_stage,
           is_legendary,
           is_mythical,
           types
@@ -281,6 +283,117 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
     return { stages: cleanStages, relationships };
   };
 
+  // Enhanced fallback for custom evolution chains that don't exist in PokeAPI
+  const buildEnhancedFallbackTree = async (pokemon: EvolutionPokemon[]): Promise<{
+    stages: EvolutionPokemon[][];
+    relationships: Map<string, string[]>;
+  }> => {
+    console.log(`🔧 Building enhanced fallback tree for ${pokemon.length} Pokemon:`, pokemon.map(p => p.name));
+    
+    // Use evolution_stage data from our database to build proper tree
+    const stageMap: { [key: string]: EvolutionPokemon[] } = {};
+    const relationships = new Map<string, string[]>();
+    
+    // Group Pokemon by their evolution stage
+    pokemon.forEach(p => {
+      const stage = p.evolution_stage || 'basic';
+      if (!stageMap[stage]) stageMap[stage] = [];
+      stageMap[stage].push(p);
+    });
+    
+    // Convert to ordered stages array
+    const stageOrder = ['basic', 'first', 'second', 'third'];
+    const stages: EvolutionPokemon[][] = [];
+    
+    stageOrder.forEach(stageName => {
+      if (stageMap[stageName] && stageMap[stageName].length > 0) {
+        stages.push(stageMap[stageName].sort((a, b) => a.id - b.id));
+      }
+    });
+    
+    // Build relationships based on stage progression
+    for (let i = 0; i < stages.length - 1; i++) {
+      const currentStage = stages[i];
+      const nextStage = stages[i + 1];
+      
+      if (currentStage.length === 1 && nextStage.length === 1) {
+        // Simple 1:1 evolution
+        relationships.set(currentStage[0].name, [nextStage[0].name]);
+      } else if (currentStage.length === 1 && nextStage.length > 1) {
+        // 1:many branching evolution
+        relationships.set(currentStage[0].name, nextStage.map(p => p.name));
+      } else {
+        // Complex relationships - use simple linking
+        currentStage.forEach((parent, index) => {
+          if (nextStage[index]) {
+            relationships.set(parent.name, [nextStage[index].name]);
+          }
+        });
+      }
+    }
+    
+    console.log(`✅ Enhanced fallback created ${stages.length} stages:`, stages.map(stage => stage.map(p => p.name)));
+    console.log(`🔗 Fallback relationships:`, Object.fromEntries(relationships));
+    
+    return { stages, relationships };
+  };
+
+  // Custom evolution overrides for problematic regional forms
+  const customEvolutions: { [key: string]: {
+    stages: string[][];
+    relationships: { [key: string]: string[] };
+    note?: string;
+  } } = {
+    'marowak-alola': {
+      stages: [['cubone'], ['marowak-alola']],
+      relationships: { 'cubone': ['marowak-alola'] },
+      note: 'Cubone evolves to Alolan Marowak at Level 28 during night time in Alola region'
+    },
+    'mr-mime-galar': {
+      stages: [['mime-jr'], ['mr-mime-galar'], ['mr-rime']],
+      relationships: { 'mime-jr': ['mr-mime-galar'], 'mr-mime-galar': ['mr-rime'] },
+      note: 'Galarian Mr. Mime evolution line: Mime Jr. → Mr. Mime-Galar → Mr. Rime'
+    },
+    'mr-rime': {
+      stages: [['mime-jr'], ['mr-mime-galar'], ['mr-rime']],
+      relationships: { 'mime-jr': ['mr-mime-galar'], 'mr-mime-galar': ['mr-rime'] },
+      note: 'Galarian Mr. Mime evolution line: Mime Jr. → Mr. Mime-Galar → Mr. Rime'
+    },
+    // darumaka-galar removed - darmanitan-galar doesn't exist in PokeAPI (Galarian Darumaka doesn't evolve)
+    // Add more custom overrides here as needed
+  };
+
+  // Build custom evolution tree from override data
+  const buildCustomEvolutionTree = (customData: typeof customEvolutions[string], allPokemon: EvolutionPokemon[]): {
+    stages: EvolutionPokemon[][];
+    relationships: Map<string, string[]>;
+  } => {
+    const stages: EvolutionPokemon[][] = [];
+    const relationships = new Map<string, string[]>();
+    
+    // Build stages from custom data
+    customData.stages.forEach(stageNames => {
+      const stagePokemon = stageNames.map(name => 
+        allPokemon.find(p => p.name === name)
+      ).filter(Boolean) as EvolutionPokemon[];
+      
+      if (stagePokemon.length > 0) {
+        stages.push(stagePokemon.sort((a, b) => a.id - b.id));
+      }
+    });
+    
+    // Build relationships from custom data
+    Object.entries(customData.relationships).forEach(([parent, children]) => {
+      relationships.set(parent, children);
+    });
+    
+    console.log(`✅ Using custom evolution data: ${customData.note || 'Custom evolution tree'}`);
+    console.log(`🔗 Stages:`, stages.map(stage => stage.map(p => p.name)));
+    console.log(`🔗 Relationships:`, Object.fromEntries(relationships));
+    
+    return { stages, relationships };
+  };
+
   // Build evolution tree using PokeAPI data primarily, with minimal fallbacks
   const buildEvolutionTree = async (pokemon: EvolutionPokemon[], chainId?: number, currentPokemonName?: string): Promise<{
     stages: EvolutionPokemon[][];
@@ -289,36 +402,262 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
     if (pokemon.length === 0) return { stages: [], relationships: new Map() };
     if (pokemon.length === 1) return { stages: [pokemon], relationships: new Map() };
 
+    // PRIORITY 1: Check for custom evolution override
+    if (currentPokemonName && customEvolutions[currentPokemonName]) {
+      console.log(`🎯 Found custom evolution override for ${currentPokemonName}`);
+      return buildCustomEvolutionTree(customEvolutions[currentPokemonName], pokemon);
+    }
+
     // SPECIAL CASE: Regional forms that share evolution chains but should be separate
     const pokemonNames = pokemon.map(p => p.name);
-    const isWooperFamily = pokemonNames.some(name => 
-      name === 'wooper' || name === 'wooper-paldea' || name === 'quagsire' || name === 'clodsire'
-    );
-
-    if (isWooperFamily && chainId === 96 && currentPokemonName) {
-      console.log(`🌍 Handling Wooper family regional split for ${currentPokemonName}`);
+    
+    // Helper function to determine which regional line a Pokemon belongs to
+    const getRegionalLine = (pokemonName: string): string | null => {
+      // Detect regional suffix first
+      if (pokemonName.endsWith('-alola')) return 'alolan';
+      if (pokemonName.endsWith('-galar')) return 'galarian';
+      if (pokemonName.endsWith('-hisui')) return 'hisuian';
+      if (pokemonName.endsWith('-paldea')) return 'paldean';
       
-      // Determine which evolution line to show based on current Pokemon
-      if (currentPokemonName === 'wooper' || currentPokemonName === 'quagsire') {
-        // Show regular Wooper → Quagsire line only
-        const wooper = pokemon.find(p => p.name === 'wooper');
-        const quagsire = pokemon.find(p => p.name === 'quagsire');
-        const stages = [];
-        const relationships = new Map<string, string[]>();
-        if (wooper) stages.push([wooper]);
-        if (quagsire) stages.push([quagsire]);
-        if (wooper && quagsire) relationships.set(wooper.name, [quagsire.name]);
-        return { stages: stages.filter(stage => stage.length > 0), relationships };
-      } else if (currentPokemonName === 'wooper-paldea' || currentPokemonName === 'clodsire') {
-        // Show Paldean Wooper → Clodsire line only
-        const paldeanWooper = pokemon.find(p => p.name === 'wooper-paldea');
-        const clodsire = pokemon.find(p => p.name === 'clodsire');
-        const stages = [];
-        const relationships = new Map<string, string[]>();
-        if (paldeanWooper) stages.push([paldeanWooper]);
-        if (clodsire) stages.push([clodsire]);
-        if (paldeanWooper && clodsire) relationships.set(paldeanWooper.name, [clodsire.name]);
-        return { stages: stages.filter(stage => stage.length > 0), relationships };
+      // Handle evolved regional forms that don't have regional suffixes
+      const regionalEvolutionResults: { [key: string]: string } = {
+        // Galarian evolutions that don't have -galar suffix
+        'runerigus': 'galarian',     // From yamask-galar
+        'cursola': 'galarian',       // From corsola-galar
+        'sirfetchd': 'galarian',     // From farfetchd-galar
+        'perrserker': 'galarian',    // From meowth-galar
+        'obstagoon': 'galarian',     // From linoone-galar
+        
+        // Hisuian evolutions that don't have -hisui suffix  
+        'overqwil': 'hisuian',       // From qwilfish-hisui
+        'sneasler': 'hisuian',       // From sneasel-hisui
+        
+        // Paldean evolutions that don't have -paldea suffix
+        'clodsire': 'paldean',       // From wooper-paldea
+      };
+      
+      // Check if this Pokemon is a regional evolution result
+      if (regionalEvolutionResults[pokemonName]) {
+        return regionalEvolutionResults[pokemonName];
+      }
+      
+      // Special cases where base Pokemon can evolve into regional forms
+      const specialRegionalEvolutions = [
+        // Pokemon that can evolve into regional forms depending on region
+        'pikachu',    // Can evolve to Raichu or Raichu-Alola
+        'cubone',     // Can evolve to Marowak or Marowak-Alola
+        'exeggcute',  // Can evolve to Exeggutor or Exeggutor-Alola
+        'koffing',    // Can evolve to Weezing or Weezing-Galar
+        'mime-jr',    // Can evolve to Mr. Mime or Mr. Mime-Galar
+        'petilil',    // Can evolve to Lilligant or Lilligant-Hisui
+      ];
+      
+      // Check if this Pokemon is in a chain with regional forms
+      const hasRegionalForms = pokemon.some(p => 
+        p.name.endsWith('-alola') || p.name.endsWith('-galar') || 
+        p.name.endsWith('-hisui') || p.name.endsWith('-paldea') ||
+        regionalEvolutionResults[p.name]
+      );
+      
+      if (hasRegionalForms) {
+        // If viewing a base form that can have regional evolutions,
+        // determine the region from the current Pokemon being viewed
+        if (specialRegionalEvolutions.includes(pokemonName)) {
+          // Check what regional forms exist in this chain
+          const currentRegion = currentPokemonName?.endsWith('-alola') ? 'alolan' :
+                              currentPokemonName?.endsWith('-galar') ? 'galarian' :
+                              currentPokemonName?.endsWith('-hisui') ? 'hisuian' :
+                              currentPokemonName?.endsWith('-paldea') ? 'paldean' :
+                              (currentPokemonName && regionalEvolutionResults[currentPokemonName]) || 'kantonian';
+          return currentRegion;
+        }
+        
+        // For other base forms in chains with regional variants, default to kantonian
+        return 'kantonian';
+      }
+      
+      return null; // No regional splitting needed
+    };
+    
+    // Check if this is a mixed regional chain
+    if (currentPokemonName) {
+      const currentLine = getRegionalLine(currentPokemonName);
+      
+      if (currentLine) {
+        console.log(`🌍 Handling regional evolution for ${currentPokemonName} (${currentLine} line)`);
+        
+        // Filter Pokemon to only show the same regional line
+        const regionalPokemon = pokemon.filter(p => getRegionalLine(p.name) === currentLine);
+        
+        if (regionalPokemon.length > 0 && regionalPokemon.length < pokemon.length) {
+          // Build evolution tree for just this regional line
+          const stages: EvolutionPokemon[][] = [];
+          const relationships = new Map<string, string[]>();
+          
+          // Define regional evolution structures
+          const regionalEvolutions: { [key: string]: { [key: string]: string[] } } = {
+            kantonian: {
+              'meowth': ['persian'],
+              'pichu': ['pikachu'],
+              'pikachu': ['raichu'],
+              'cubone': ['marowak'],
+              'koffing': ['weezing'],
+              'mime-jr': ['mr-mime'],
+              'wooper': ['quagsire'],
+              'exeggcute': ['exeggutor'],
+              'rattata': ['raticate'],
+              'sandshrew': ['sandslash'],
+              'vulpix': ['ninetales'],
+              'diglett': ['dugtrio'],
+              'geodude': ['graveler'],
+              'graveler': ['golem'],
+              'grimer': ['muk'],
+              'slowpoke': ['slowbro'],
+              'farfetchd': [],  // Does not evolve in Kanto
+              'ponyta': ['rapidash'],
+              'corsola': [],    // Does not evolve in base form
+              'zigzagoon': ['linoone'],
+              'darumaka': ['darmanitan-standard'],
+              'yamask': ['cofagrigus'],
+              'stunfisk': [],   // Does not evolve in base form
+              'growlithe': ['arcanine'],
+              'voltorb': ['electrode'],
+              'qwilfish': [],   // Does not evolve in base form
+              'sneasel': ['weavile'],
+              'petilil': ['lilligant'] // Petilil evolves to base Lilligant in non-Hisui regions
+            },
+            alolan: {
+              'rattata-alola': ['raticate-alola'],
+              'raticate-alola': [],
+              'pikachu': ['raichu-alola'], // Pikachu can evolve to Alolan Raichu in Alola
+              'raichu-alola': [],
+              'sandshrew-alola': ['sandslash-alola'],
+              'sandslash-alola': [],
+              'vulpix-alola': ['ninetales-alola'],
+              'ninetales-alola': [],
+              'diglett-alola': ['dugtrio-alola'],
+              'dugtrio-alola': [],
+              'meowth-alola': ['persian-alola'],
+              'persian-alola': [],
+              'geodude-alola': ['graveler-alola'],
+              'graveler-alola': ['golem-alola'],
+              'golem-alola': [],
+              'grimer-alola': ['muk-alola'],
+              'muk-alola': [],
+              'exeggcute': ['exeggutor-alola'], // Exeggcute can evolve to Alolan Exeggutor in Alola
+              'exeggutor-alola': [],
+              'cubone': ['marowak-alola'], // Cubone can evolve to Alolan Marowak in Alola
+              'marowak-alola': []
+            },
+            galarian: {
+              'meowth-galar': ['perrserker'],
+              'perrserker': [],
+              'ponyta-galar': ['rapidash-galar'],
+              'rapidash-galar': [],
+              'slowpoke-galar': ['slowbro-galar', 'slowking-galar'],
+              'slowbro-galar': [],
+              'slowking-galar': [],
+              'farfetchd-galar': ['sirfetchd'],
+              'sirfetchd': [],
+              'koffing': ['weezing-galar'], // Koffing can evolve to Galarian Weezing in Galar
+              'weezing-galar': [],
+              'mime-jr': ['mr-mime-galar'],
+              'mr-mime-galar': ['mr-rime'],
+              'mr-rime': [],
+              'articuno-galar': [],
+              'zapdos-galar': [],
+              'moltres-galar': [],
+              'corsola-galar': ['cursola'],
+              'cursola': [], // Evolved from Corsola-Galar
+              'zigzagoon-galar': ['linoone-galar'],
+              'linoone-galar': ['obstagoon'],
+              'obstagoon': [],
+              'darumaka-galar': [], // Does not evolve (Darmanitan-Galar missing from PokeAPI)
+              'yamask-galar': ['runerigus'],
+              'runerigus': [], // Evolved from Yamask-Galar
+              'stunfisk-galar': [] // Does not evolve
+            },
+            hisuian: {
+              'growlithe-hisui': ['arcanine-hisui'],
+              'arcanine-hisui': [],
+              'voltorb-hisui': ['electrode-hisui'],
+              'electrode-hisui': [],
+              'typhlosion-hisui': [],
+              'qwilfish-hisui': ['overqwil'],
+              'overqwil': [],
+              'sneasel-hisui': ['sneasler'],
+              'sneasler': [],
+              'samurott-hisui': [],
+              'petilil': ['lilligant-hisui'], // Petilil can evolve to Hisuian Lilligant in Hisui
+              'lilligant-hisui': [], // Evolved from Petilil in Hisui
+              'zorua-hisui': ['zoroark-hisui'],
+              'zoroark-hisui': [],
+              'braviary-hisui': [],
+              'sliggoo-hisui': ['goodra-hisui'],
+              'goodra-hisui': [],
+              'avalugg-hisui': [],
+              'decidueye-hisui': []
+            },
+            paldean: {
+              'wooper-paldea': ['clodsire'],
+              'clodsire': [],
+              'tauros-paldea-combat': [],
+              'tauros-paldea-blaze': [],
+              'tauros-paldea-aqua': []
+            }
+          };
+          
+          const lineEvolutions = regionalEvolutions[currentLine] || {};
+          
+          // Build stages based on evolution structure
+          const stageMap: { [key: string]: number } = {};
+          
+          // Assign stage numbers
+          for (const pokemon of regionalPokemon) {
+            if (!stageMap[pokemon.name]) {
+              // Check if this Pokemon is an evolution of another
+              let isEvolution = false;
+              for (const [parent, children] of Object.entries(lineEvolutions)) {
+                if (children.includes(pokemon.name)) {
+                  stageMap[pokemon.name] = (stageMap[parent] || 0) + 1;
+                  isEvolution = true;
+                  break;
+                }
+              }
+              
+              // If not an evolution, it's a base form
+              if (!isEvolution) {
+                stageMap[pokemon.name] = 0;
+              }
+            }
+          }
+          
+          // Group Pokemon by stage
+          const maxStage = Math.max(...Object.values(stageMap));
+          for (let i = 0; i <= maxStage; i++) {
+            stages.push([]);
+          }
+          
+          for (const pokemon of regionalPokemon) {
+            const stage = stageMap[pokemon.name] || 0;
+            stages[stage].push(pokemon);
+          }
+          
+          // Set up relationships
+          for (const [parent, children] of Object.entries(lineEvolutions)) {
+            const parentPokemon = regionalPokemon.find(p => p.name === parent);
+            const childPokemon = children.map(child => regionalPokemon.find(p => p.name === child)).filter(Boolean);
+            
+            if (parentPokemon && childPokemon.length > 0) {
+              relationships.set(parent, children);
+            }
+          }
+          
+          return { 
+            stages: stages.filter(stage => stage.length > 0).map(stage => stage.sort((a, b) => a.id - b.id)), 
+            relationships 
+          };
+        }
       }
     }
 
@@ -334,6 +673,10 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
             console.log(`🔗 Evolution relationships:`, Object.fromEntries(relationships));
             return { stages, relationships };
           }
+        } else if (response.status === 404) {
+          console.log(`⚠️ Custom evolution chain ${chainId} not found in PokeAPI, using enhanced fallback logic`);
+          // For custom chains (550+), use enhanced database-only logic
+          return await buildEnhancedFallbackTree(pokemon);
         }
       } catch (error) {
         console.error('Failed to fetch PokeAPI evolution chain:', error);
