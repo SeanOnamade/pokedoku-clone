@@ -54,6 +54,7 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPokemon, setSelectedPokemon] = useState<string>(pokemon.name);
+  const [currentPokemonName] = useState<string>(pokemon.name); // Track the Pokemon we're viewing
 
   useEffect(() => {
     fetchEvolutionChain();
@@ -96,7 +97,8 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         });
         
         // Build single Pokemon tree
-        setEvolutionTree([singlePokemonData]);
+        const tree = await buildEvolutionTree(singlePokemonData, 0, currentPokemonName);
+        setEvolutionTree(tree);
         setLoading(false);
         return;
       }
@@ -153,7 +155,7 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         setEvolutionChain(chainData);
         
         // Build the evolution tree using PokeAPI data
-        const tree = await buildEvolutionTree(evolutionPokemon, pokemonData.evolution_chain_id);
+        const tree = await buildEvolutionTree(evolutionPokemon, pokemonData.evolution_chain_id, currentPokemonName);
         setEvolutionTree(tree);
       }
     } catch (err) {
@@ -246,9 +248,38 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
   };
 
   // Build evolution tree using PokeAPI data primarily, with minimal fallbacks
-  const buildEvolutionTree = async (pokemon: EvolutionPokemon[], chainId?: number) => {
+  const buildEvolutionTree = async (pokemon: EvolutionPokemon[], chainId?: number, currentPokemonName?: string) => {
     if (pokemon.length === 0) return [];
     if (pokemon.length === 1) return [pokemon];
+
+    // SPECIAL CASE: Regional forms that share evolution chains but should be separate
+    const pokemonNames = pokemon.map(p => p.name);
+    const isWooperFamily = pokemonNames.some(name => 
+      name === 'wooper' || name === 'wooper-paldea' || name === 'quagsire' || name === 'clodsire'
+    );
+
+    if (isWooperFamily && chainId === 96 && currentPokemonName) {
+      console.log(`🌍 Handling Wooper family regional split for ${currentPokemonName}`);
+      
+      // Determine which evolution line to show based on current Pokemon
+      if (currentPokemonName === 'wooper' || currentPokemonName === 'quagsire') {
+        // Show regular Wooper → Quagsire line only
+        const wooper = pokemon.find(p => p.name === 'wooper');
+        const quagsire = pokemon.find(p => p.name === 'quagsire');
+        const stages = [];
+        if (wooper) stages.push([wooper]);
+        if (quagsire) stages.push([quagsire]);
+        return stages.filter(stage => stage.length > 0);
+      } else if (currentPokemonName === 'wooper-paldea' || currentPokemonName === 'clodsire') {
+        // Show Paldean Wooper → Clodsire line only
+        const paldeanWooper = pokemon.find(p => p.name === 'wooper-paldea');
+        const clodsire = pokemon.find(p => p.name === 'clodsire');
+        const stages = [];
+        if (paldeanWooper) stages.push([paldeanWooper]);
+        if (clodsire) stages.push([clodsire]);
+        return stages.filter(stage => stage.length > 0);
+      }
+    }
 
     // PRIMARY: Use PokeAPI evolution chain data
     if (chainId) {
