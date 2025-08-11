@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Settings, User, BookOpen, Menu } from 'lucide-react';
+import { Settings, User, BookOpen, Menu, Users } from 'lucide-react';
 import { useAuth } from './AuthProvider';
 import AuthModal from './AuthModal';
 import Link from 'next/link';
@@ -67,6 +67,16 @@ export default function Header() {
                   </button>
                 </Link>
 
+                {/* Community Button */}
+                <Link href="/community">
+                  <button
+                    className="bg-white/20 hover:bg-white/40 text-white p-1.5 sm:p-2 rounded-md transition-all duration-200 backdrop-blur-sm border border-white/30 hover:border-white/50"
+                    title="Community Puzzles"
+                  >
+                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-label="Community" />
+                  </button>
+                </Link>
+
                 {/* Profile Button */}
                 <Link href="/profile">
                   <button
@@ -114,6 +124,13 @@ export default function Header() {
                         </div>
                       </Link>
                       
+                      <Link href="/community" onClick={() => setShowMobileMenu(false)}>
+                        <div className="flex items-center gap-3 px-4 py-3 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                          <Users className="w-4 h-4" />
+                          <span>Community</span>
+                        </div>
+                      </Link>
+                      
                       <Link href="/profile" onClick={() => setShowMobileMenu(false)}>
                         <div className="flex items-center gap-3 px-4 py-3 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                           <User className="w-4 h-4" />
@@ -158,6 +175,15 @@ export default function Header() {
                   </button>
                 </Link>
 
+                <Link href="/community">
+                  <button
+                    className="bg-white/20 hover:bg-white/40 text-white p-1.5 sm:p-2 rounded-md transition-all duration-200 backdrop-blur-sm border border-white/30 hover:border-white/50"
+                    title="Community Puzzles"
+                  >
+                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-label="Community" />
+                  </button>
+                </Link>
+
                 <button
                   onClick={() => setShowSettingsModal(true)}
                   className="bg-white/20 hover:bg-white/40 text-white p-1.5 sm:p-2 rounded-md transition-all duration-200 backdrop-blur-sm border border-white/30 hover:border-white/50"
@@ -191,6 +217,13 @@ export default function Header() {
                         <div className="flex items-center gap-3 px-4 py-3 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                           <BookOpen className="w-4 h-4" />
                           <span>Pokédex</span>
+                        </div>
+                      </Link>
+                      
+                      <Link href="/community" onClick={() => setShowMobileMenu(false)}>
+                        <div className="flex items-center gap-3 px-4 py-3 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                          <Users className="w-4 h-4" />
+                          <span>Community</span>
                         </div>
                       </Link>
                       

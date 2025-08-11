@@ -11,9 +11,10 @@ import { DifficultyLevel, DifficultyAnalyzer, PuzzleDifficultyAnalysis } from '@
 import { calculatePuzzleScore, calculatePerformancePercentage, type ScoringFactors, type ScoreBreakdown, getGradeColor } from '@/lib/scoring';
 import { savePuzzleCompletion } from '@/lib/galleryService';
 import { getConstraintDisplayName } from '@/lib/constraintDisplay';
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Share2 } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { getConstraintColor } from '@/lib/pokemonTypeColors';
+import SharePuzzleModal from './puzzle-sharing/SharePuzzleModal';
 
 // Interface for the puzzle data that PuzzleGrid expects
 interface DailyPuzzleData {
@@ -96,6 +97,7 @@ export default function PuzzleGrid({
   const [showDifficultyInfo, setShowDifficultyInfo] = useState(false);
   const [completionScoreBreakdown, setCompletionScoreBreakdown] = useState<ScoreBreakdown | null>(null);
   const [showGradeExplanation, setShowGradeExplanation] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   
   // Grade explanation helper variables
   const idealTimes = { '2x2': 30, '3x3': 90, '4x4': 180 } as const; // seconds
@@ -1122,6 +1124,15 @@ export default function PuzzleGrid({
                 >
                   Play Again
                 </button>
+                {!isDailyMode && (
+                  <button
+                    onClick={() => setShowShareModal(true)}
+                    className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors flex items-center gap-2"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    Share
+                  </button>
+                )}
                 <button
                   onClick={handleCloseCompletionModal}
                   className="px-4 py-3 bg-gray-200 hover:bg-gray-300 dark:bg-gray-600 dark:hover:bg-gray-500 rounded-xl font-medium transition-colors"
@@ -1143,6 +1154,22 @@ export default function PuzzleGrid({
           onSelect={handlePokemonSelect}
           constraints={getConstraintsForCell(selectedCell[0], selectedCell[1])}
           onHintUsed={() => setHintsUsed(prev => prev + 1)} // Increment hints when lightbulb used
+        />
+      )}
+
+      {/* Share Puzzle Modal */}
+      {showShareModal && currentPuzzle && (
+        <SharePuzzleModal
+          isOpen={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          puzzleData={{
+            grid_size: size,
+            constraints: {
+              rows: currentPuzzle.constraints.rows,
+              columns: currentPuzzle.constraints.columns
+            },
+            difficulty_score: currentPuzzle.difficulty === 'easy' ? 0.3 : currentPuzzle.difficulty === 'medium' ? 0.6 : 0.9
+          }}
         />
       )}
     </div>

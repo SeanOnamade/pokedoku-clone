@@ -199,7 +199,7 @@ export class AchievementService {
         break;
 
       case 'milestone':
-        if (req.type === 'puzzle_count') {
+        if (req.type === 'puzzle_count_total') {
           // Total puzzle completion count
           const count = await this.getUserPuzzleCount(userId);
           return {
@@ -219,10 +219,31 @@ export class AchievementService {
       case 'performance':
         if (req.type === 'completion_time') {
           // Fast completion achievements
-          const hasFastCompletion = await this.checkFastCompletion(userId, req.max_seconds);
+          const hasFastCompletion = await this.checkFastCompletion(userId, req.grid_size, req.max_time);
           return {
             current: hasFastCompletion ? 1 : 0,
-            data: { max_seconds: req.max_seconds }
+            data: { grid_size: req.grid_size, max_time: req.max_time }
+          };
+        } else if (req.type === 'grade_count') {
+          // Grade-based achievements (like S+ count)
+          const count = await this.getGradeCount(userId, req.grade);
+          return {
+            current: count,
+            data: { grade: req.grade }
+          };
+        } else if (req.type === 'no_hints_count') {
+          // No hints achievements
+          const count = await this.getNoHintsCount(userId);
+          return {
+            current: count,
+            data: { no_hints: true }
+          };
+        } else if (req.type === 'daily_streak') {
+          // Daily streak achievements
+          const streak = await this.getCurrentDailyStreak(userId);
+          return {
+            current: streak,
+            data: { streak: streak }
           };
         }
         break;
@@ -337,15 +358,71 @@ export class AchievementService {
     return data?.length || 0;
   }
 
-  private static async checkFastCompletion(userId: string, maxSeconds: number): Promise<boolean> {
+  private static async checkFastCompletion(userId: string, gridSize: string, maxTime: number): Promise<boolean> {
     const { data } = await supabase
       .from('user_puzzle_completions')
       .select('completion_time')
       .eq('user_id', userId)
-      .lte('completion_time', maxSeconds)
+      .eq('grid_size', gridSize)
+      .lte('completion_time', maxTime)
       .limit(1);
 
     return (data?.length || 0) > 0;
+  }
+
+  private static async getGradeCount(userId: string, grade: string): Promise<number> {
+    const { data } = await supabase
+      .from('user_puzzle_completions')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('grade', grade);
+
+    return data?.length || 0;
+  }
+
+  private static async getNoHintsCount(userId: string): Promise<number> {
+    const { data } = await supabase
+      .from('user_puzzle_completions')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('hints_used', 0);
+
+    return data?.length || 0;
+  }
+
+  private static async getCurrentDailyStreak(userId: string): Promise<number> {
+    // Get all daily puzzle completions ordered by date
+    const { data } = await supabase
+      .from('user_puzzle_completions')
+      .select('created_at')
+      .eq('user_id', userId)
+      .eq('puzzle_type', 'daily')
+      .order('created_at', { ascending: false });
+
+    if (!data || data.length === 0) return 0;
+
+    // Calculate streak from most recent backwards
+    let streak = 0;
+    let currentDate = new Date();
+    currentDate.setHours(0, 0, 0, 0); // Start of today
+
+    for (const completion of data) {
+      const completionDate = new Date(completion.created_at);
+      completionDate.setHours(0, 0, 0, 0);
+
+      // Check if this completion is for the expected date
+      if (completionDate.getTime() === currentDate.getTime()) {
+        streak++;
+        // Move to previous day
+        currentDate.setDate(currentDate.getDate() - 1);
+      } else if (completionDate.getTime() < currentDate.getTime()) {
+        // Gap in streak, stop counting
+        break;
+      }
+      // If completionDate > currentDate, keep looking for current day
+    }
+
+    return streak;
   }
 
   // Get achievement statistics
