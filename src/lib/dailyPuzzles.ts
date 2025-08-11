@@ -376,7 +376,7 @@ export async function checkDailyPuzzlesExist(date: string): Promise<{
       return { '2x2': false, '3x3': false, '4x4': false };
     }
 
-    const existing = new Set(data?.map(p => p.grid_size) || []);
+    const existing = new Set(data?.map((p: any) => p.grid_size) || []);
     
     return {
       '2x2': existing.has('2x2'),
@@ -454,9 +454,9 @@ export async function getUserDailyStats(): Promise<{
 
     // Calculate stats
     const totalCompleted = data.length;
-    const bestScore = Math.max(...data.map(d => d.score || 0));
+    const bestScore = Math.max(...data.map((d: any) => d.score || 0));
     const averageTime = Math.round(
-      data.reduce((sum, d) => sum + (d.completion_time || 0), 0) / data.length
+      data.reduce((sum: number, d: any) => sum + (d.completion_time || 0), 0) / data.length
     );
 
     // Calculate current streak

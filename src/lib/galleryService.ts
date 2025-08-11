@@ -286,31 +286,31 @@ export async function getUserGalleryStats(): Promise<{
     }
 
     const totalCompleted = data.length;
-    const dailyCompleted = data.filter(p => p.puzzle_type === 'daily').length;
-    const randomCompleted = data.filter(p => p.puzzle_type === 'random').length;
-    const averageScore = data.reduce((sum, p) => sum + p.score, 0) / totalCompleted || 0;
+    const dailyCompleted = data.filter((p: any) => p.puzzle_type === 'daily').length;
+    const randomCompleted = data.filter((p: any) => p.puzzle_type === 'random').length;
+    const averageScore = data.reduce((sum: number, p: any) => sum + p.score, 0) / totalCompleted || 0;
 
     // Best score
-    const bestScore = Math.max(...data.map(p => p.score), 0);
+    const bestScore = Math.max(...data.map((p: any) => p.score), 0);
 
     // Fastest completion time (in seconds)
-    const fastestTime = data.reduce((fastest, p) => {
+    const fastestTime = data.reduce((fastest: number | null, p: any) => {
       if (!p.completion_time) return fastest;
       return fastest === null ? p.completion_time : Math.min(fastest, p.completion_time);
     }, null as number | null);
 
     // Calculate current streak (consecutive days)
-    const currentStreak = calculateDailyStreak(data.filter(p => p.puzzle_type === 'daily'));
+    const currentStreak = calculateDailyStreak(data.filter((p: any) => p.puzzle_type === 'daily'));
 
     // Grade distribution
     const gradeDistribution: Record<string, number> = {};
-    data.forEach(p => {
+    data.forEach((p: any) => {
       gradeDistribution[p.grade] = (gradeDistribution[p.grade] || 0) + 1;
     });
 
     // Favorite grid size (most used)
     const gridSizeCounts: Record<string, number> = {};
-    data.forEach(p => {
+    data.forEach((p: any) => {
       gridSizeCounts[p.grid_size] = (gridSizeCounts[p.grid_size] || 0) + 1;
     });
     const favoriteGridSize = Object.entries(gridSizeCounts)
@@ -342,7 +342,7 @@ function calculateDailyStreak(dailyPuzzles: any[]): number {
 
   // Sort by completion date (most recent first)
   const sortedPuzzles = dailyPuzzles
-    .map(p => new Date(p.completed_at))
+    .map((p: any) => new Date(p.completed_at))
     .sort((a, b) => b.getTime() - a.getTime());
 
   let streak = 0;

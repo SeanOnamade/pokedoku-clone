@@ -1,15 +1,75 @@
 import { createClient } from '@supabase/supabase-js';
 import { Pokemon } from '@/types';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dummy.supabase.co';
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'dummy-key';
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-  console.warn('⚠️  Supabase environment variables not configured. Using dummy values.');
-  console.warn('📝 Create .env.local with NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY');
+// Create a function to get the Supabase client safely
+function createSupabaseClient() {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.warn('⚠️  Supabase environment variables not configured.');
+    console.warn('📝 Create .env.local with NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY');
+    
+    // Return a dummy client that throws helpful errors
+    return {
+      from: () => ({
+        select: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        insert: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        update: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        delete: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+      }),
+      auth: {
+        signInWithPassword: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        signUp: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        signOut: () => ({ 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        getSession: () => ({ 
+          data: { session: null }, 
+          error: null 
+        }),
+        onAuthStateChange: () => ({ 
+          data: { subscription: { unsubscribe: () => {} } }, 
+          error: null 
+        }),
+        resetPasswordForEmail: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        updateUser: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+        resendOtp: () => ({ 
+          data: null, 
+          error: { message: 'Supabase not configured - missing environment variables' }
+        }),
+      }
+    } as any;
+  }
+  
+  return createClient(supabaseUrl, supabaseAnonKey);
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createSupabaseClient();
 
 // Auth helpers
 export async function signInWithEmail(email: string, password: string) {

@@ -71,7 +71,7 @@ export class AchievementService {
 
       // Combine all Pokemon ever used (including current)
       const allPokemonUsed = new Set<number>();
-      completions?.forEach(c => {
+      completions?.forEach((c: any) => {
         c.pokemon_used?.forEach((id: number) => allPokemonUsed.add(id));
       });
       pokemonIds.forEach(id => allPokemonUsed.add(id));
@@ -241,7 +241,7 @@ export class AchievementService {
       .in('id', pokemonIds);
 
     const types = new Set<string>();
-    data?.forEach(p => {
+    data?.forEach((p: any) => {
       p.types?.forEach((type: string) => types.add(type));
     });
 
@@ -269,7 +269,7 @@ export class AchievementService {
       .in('id', pokemonIds);
 
     const generations = new Set<number>();
-    data?.forEach(p => generations.add(p.generation));
+    data?.forEach((p: any) => generations.add(p.generation));
 
     return Array.from(generations);
   }
