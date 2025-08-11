@@ -218,20 +218,33 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
     const stages: EvolutionPokemon[][] = [];
     const relationships = new Map<string, string[]>();
     
+    // Helper function to find Pokemon by base name (handles forms)
+    const findPokemonByBaseName = (baseName: string): EvolutionPokemon[] => {
+      // First try exact match
+      const exactMatch = allPokemon.filter(p => p.name === baseName);
+      if (exactMatch.length > 0) return exactMatch;
+      
+      // Then try to find forms of this Pokemon
+      const forms = allPokemon.filter(p => p.name.startsWith(baseName + '-'));
+      return forms;
+    };
+    
     // Helper function to traverse the evolution tree and assign stages correctly
     const traverse = (node: PokeAPIEvolutionChain, currentStage: number = 0) => {
       const pokemonName = node.species.name;
-      const pokemon = allPokemon.find(p => p.name === pokemonName);
+      const matchingPokemon = findPokemonByBaseName(pokemonName);
       
-      if (pokemon) {
+      if (matchingPokemon.length > 0) {
         // Ensure we have enough stages
         while (stages.length <= currentStage) {
           stages.push([]);
         }
         
-        // Add this Pokemon to the current stage (avoid duplicates)
-        if (!stages[currentStage].find(p => p.name === pokemonName)) {
-          stages[currentStage].push(pokemon);
+        // Add all matching Pokemon to the current stage (avoid duplicates)
+        for (const pokemon of matchingPokemon) {
+          if (!stages[currentStage].find(p => p.name === pokemon.name)) {
+            stages[currentStage].push(pokemon);
+          }
         }
       }
       
@@ -239,6 +252,18 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
       if (node.evolves_to.length > 0) {
         const children = node.evolves_to.map(evo => evo.species.name);
         relationships.set(pokemonName, children);
+        
+        // Map relationships to all forms
+        for (const parentPokemon of matchingPokemon) {
+          const childNames: string[] = [];
+          for (const childBaseName of children) {
+            const childForms = findPokemonByBaseName(childBaseName);
+            childNames.push(...childForms.map(f => f.name));
+          }
+          if (childNames.length > 0) {
+            relationships.set(parentPokemon.name, childNames);
+          }
+        }
         
         for (const evolution of node.evolves_to) {
           traverse(evolution, currentStage + 1);
