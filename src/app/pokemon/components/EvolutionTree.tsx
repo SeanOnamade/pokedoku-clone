@@ -51,6 +51,7 @@ const supabase = createClient(
 export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
   const [evolutionChain, setEvolutionChain] = useState<EvolutionChain | null>(null);
   const [evolutionTree, setEvolutionTree] = useState<EvolutionPokemon[][]>([]);
+  const [evolutionRelationships, setEvolutionRelationships] = useState<Map<string, string[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedPokemon, setSelectedPokemon] = useState<string>(pokemon.name);
@@ -97,8 +98,9 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         });
         
         // Build single Pokemon tree
-        const tree = await buildEvolutionTree(singlePokemonData, 0, currentPokemonName);
-        setEvolutionTree(tree);
+        const treeData = await buildEvolutionTree(singlePokemonData, 0, currentPokemonName);
+        setEvolutionTree(treeData.stages);
+        setEvolutionRelationships(treeData.relationships);
         setLoading(false);
         return;
       }
@@ -155,8 +157,9 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         setEvolutionChain(chainData);
         
         // Build the evolution tree using PokeAPI data
-        const tree = await buildEvolutionTree(evolutionPokemon, pokemonData.evolution_chain_id, currentPokemonName);
-        setEvolutionTree(tree);
+        const treeData = await buildEvolutionTree(evolutionPokemon, pokemonData.evolution_chain_id, currentPokemonName);
+        setEvolutionTree(treeData.stages);
+        setEvolutionRelationships(treeData.relationships);
       }
     } catch (err) {
       console.error('Error fetching evolution chain:', err);
@@ -210,9 +213,13 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
     }
   };
 
-  // Parse PokeAPI evolution chain into proper tree structure
-  const parsePokeAPIEvolutionChain = (chain: PokeAPIEvolutionChain, allPokemon: EvolutionPokemon[]): EvolutionPokemon[][] => {
+  // Parse PokeAPI evolution chain into proper tree structure with relationships
+  const parsePokeAPIEvolutionChain = (chain: PokeAPIEvolutionChain, allPokemon: EvolutionPokemon[]): {
+    stages: EvolutionPokemon[][];
+    relationships: Map<string, string[]>; // parent -> [children]
+  } => {
     const stages: EvolutionPokemon[][] = [];
+    const relationships = new Map<string, string[]>();
     
     // Helper function to traverse the evolution tree and assign stages correctly
     const traverse = (node: PokeAPIEvolutionChain, currentStage: number = 0) => {
@@ -231,9 +238,14 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         }
       }
       
-      // Process all evolutions (they go to the next stage)
-      for (const evolution of node.evolves_to) {
-        traverse(evolution, currentStage + 1);
+      // Process all evolutions and track relationships
+      if (node.evolves_to.length > 0) {
+        const children = node.evolves_to.map(evo => evo.species.name);
+        relationships.set(pokemonName, children);
+        
+        for (const evolution of node.evolves_to) {
+          traverse(evolution, currentStage + 1);
+        }
       }
     };
     
@@ -244,13 +256,16 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
     const cleanStages = stages.filter(stage => stage.length > 0)
                               .map(stage => stage.sort((a, b) => a.id - b.id));
     
-    return cleanStages;
+    return { stages: cleanStages, relationships };
   };
 
   // Build evolution tree using PokeAPI data primarily, with minimal fallbacks
-  const buildEvolutionTree = async (pokemon: EvolutionPokemon[], chainId?: number, currentPokemonName?: string) => {
-    if (pokemon.length === 0) return [];
-    if (pokemon.length === 1) return [pokemon];
+  const buildEvolutionTree = async (pokemon: EvolutionPokemon[], chainId?: number, currentPokemonName?: string): Promise<{
+    stages: EvolutionPokemon[][];
+    relationships: Map<string, string[]>;
+  }> => {
+    if (pokemon.length === 0) return { stages: [], relationships: new Map() };
+    if (pokemon.length === 1) return { stages: [pokemon], relationships: new Map() };
 
     // SPECIAL CASE: Regional forms that share evolution chains but should be separate
     const pokemonNames = pokemon.map(p => p.name);
@@ -267,17 +282,21 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         const wooper = pokemon.find(p => p.name === 'wooper');
         const quagsire = pokemon.find(p => p.name === 'quagsire');
         const stages = [];
+        const relationships = new Map<string, string[]>();
         if (wooper) stages.push([wooper]);
         if (quagsire) stages.push([quagsire]);
-        return stages.filter(stage => stage.length > 0);
+        if (wooper && quagsire) relationships.set(wooper.name, [quagsire.name]);
+        return { stages: stages.filter(stage => stage.length > 0), relationships };
       } else if (currentPokemonName === 'wooper-paldea' || currentPokemonName === 'clodsire') {
         // Show Paldean Wooper → Clodsire line only
         const paldeanWooper = pokemon.find(p => p.name === 'wooper-paldea');
         const clodsire = pokemon.find(p => p.name === 'clodsire');
         const stages = [];
+        const relationships = new Map<string, string[]>();
         if (paldeanWooper) stages.push([paldeanWooper]);
         if (clodsire) stages.push([clodsire]);
-        return stages.filter(stage => stage.length > 0);
+        if (paldeanWooper && clodsire) relationships.set(paldeanWooper.name, [clodsire.name]);
+        return { stages: stages.filter(stage => stage.length > 0), relationships };
       }
     }
 
@@ -287,10 +306,11 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
         const response = await fetch(`https://pokeapi.co/api/v2/evolution-chain/${chainId}/`);
         if (response.ok) {
           const data = await response.json();
-          const stages = parsePokeAPIEvolutionChain(data.chain, pokemon);
+          const { stages, relationships } = parsePokeAPIEvolutionChain(data.chain, pokemon);
           if (stages.length > 0) {
             console.log(`✅ Using PokeAPI data for chain ${chainId}:`, stages.map(stage => stage.map(p => p.name)));
-            return stages;
+            console.log(`🔗 Evolution relationships:`, Object.fromEntries(relationships));
+            return { stages, relationships };
           }
         }
       } catch (error) {
@@ -301,13 +321,18 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
     // FALLBACK: Basic staging by Pokedex number (minimal heuristics)
     console.log(`⚠️ Using fallback logic for Pokemon:`, pokemon.map(p => p.name));
     const sortedPokemon = [...pokemon].sort((a, b) => a.id - b.id);
+    const fallbackRelationships = new Map<string, string[]>();
     
     // Simple case: 2 Pokemon = 2-stage evolution
     if (sortedPokemon.length === 2) {
-      return [
-        [sortedPokemon[0]],
-        [sortedPokemon[1]]
-      ];
+      fallbackRelationships.set(sortedPokemon[0].name, [sortedPokemon[1].name]);
+      return {
+        stages: [
+          [sortedPokemon[0]],
+          [sortedPokemon[1]]
+        ],
+        relationships: fallbackRelationships
+      };
     }
     
     // Simple case: 3 Pokemon = 3-stage evolution (unless IDs suggest branching)
@@ -320,17 +345,26 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
       
       if (gap1to2 <= 2 && gap2to3 > 10) {
         // Likely branching: first evolves into second and third
-        return [
-          [first],
-          [second, third]
-        ];
+        fallbackRelationships.set(first.name, [second.name, third.name]);
+        return {
+          stages: [
+            [first],
+            [second, third]
+          ],
+          relationships: fallbackRelationships
+        };
       } else {
         // Likely linear: first → second → third
-        return [
-          [first],
-          [second],
-          [third]
-        ];
+        fallbackRelationships.set(first.name, [second.name]);
+        fallbackRelationships.set(second.name, [third.name]);
+        return {
+          stages: [
+            [first],
+            [second],
+            [third]
+          ],
+          relationships: fallbackRelationships
+        };
       }
     }
     
@@ -356,7 +390,18 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
       stages.push(currentStage);
     }
     
-    return stages;
+    // Build basic relationships for fallback (linear assumption)
+    for (let i = 0; i < stages.length - 1; i++) {
+      const currentStagePokemons = stages[i];
+      const nextStagePokemons = stages[i + 1];
+      
+      if (currentStagePokemons.length === 1) {
+        // Single parent -> all next stage children
+        fallbackRelationships.set(currentStagePokemons[0].name, nextStagePokemons.map(p => p.name));
+      }
+    }
+    
+    return { stages, relationships: fallbackRelationships };
   };
 
   if (loading) {
@@ -496,10 +541,41 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
               ))}
             </div>
 
-            {/* Arrow to next stage */}
+            {/* Individual evolution arrows */}
             {stageIndex < evolutionTree.length - 1 && (
-              <div className="flex justify-center">
-                <ChevronRight className="w-6 h-6 text-gray-400 rotate-90" />
+              <div className="space-y-2">
+                {stage.map((pokemon) => {
+                  const children = evolutionRelationships.get(pokemon.name) || [];
+                  const nextStage = evolutionTree[stageIndex + 1];
+                  const evolutionChildren = nextStage.filter(child => children.includes(child.name));
+                  
+                  if (evolutionChildren.length === 0) return null;
+                  
+                  return (
+                    <div key={pokemon.name} className="flex justify-center">
+                      <div className="flex items-center space-x-2">
+                        <div className="text-xs text-gray-500 dark:text-gray-400 capitalize">
+                          {pokemon.name}
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-gray-400" />
+                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                          {evolutionChildren.map(child => child.name).join(', ')}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                
+                {/* Show general arrow only if there are valid evolutions */}
+                {stage.some(pokemon => {
+                  const children = evolutionRelationships.get(pokemon.name) || [];
+                  const nextStage = evolutionTree[stageIndex + 1];
+                  return nextStage.some(child => children.includes(child.name));
+                }) && (
+                  <div className="flex justify-center">
+                    <ChevronRight className="w-6 h-6 text-gray-400 rotate-90" />
+                  </div>
+                )}
               </div>
             )}
           </div>
