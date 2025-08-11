@@ -167,7 +167,7 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
 
         {/* Tabs */}
         <div className="border-b border-gray-200 dark:border-gray-700">
-          <div className="flex">
+          <div className="flex overflow-x-auto scrollbar-hide">
             {[
               { id: 'overview', label: 'Overview' },
               { id: 'stats', label: 'Stats' },
@@ -177,7 +177,7 @@ export default function PokemonModal({ pokemon, onClose }: PokemonModalProps) {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
+                className={`px-4 sm:px-6 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex-shrink-0 ${
                   activeTab === tab.id
                     ? 'border-blue-500 text-blue-600 dark:text-blue-400'
                     : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'

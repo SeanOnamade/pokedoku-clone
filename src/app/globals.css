@@ -159,3 +159,14 @@
     ring-color: #bfdbfe; /* blue-200 */
   }
 }
+
+@layer utilities {
+  /* Custom scrollbar hiding utility */
+  .scrollbar-hide {
+    -ms-overflow-style: none;  /* Internet Explorer 10+ */
+    scrollbar-width: none;  /* Firefox */
+  }
+  .scrollbar-hide::-webkit-scrollbar { 
+    display: none;  /* Safari and Chrome */
+  }
+}
