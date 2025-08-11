@@ -45,9 +45,27 @@ jest.mock('@/lib/fuzzySearch', () => ({
 const originalConsoleError = console.error
 beforeAll(() => {
   console.error = (...args: any[]) => {
-    if (typeof args[0] === 'string' && args[0].includes('Warning: An update to')) {
+    const message = args[0];
+    
+    // Suppress React act() warnings
+    if (typeof message === 'string' && message.includes('Warning: An update to')) {
       return
     }
+    
+    // Suppress expected error messages from tests
+    if (typeof message === 'string' && (
+      message.includes('Failed to generate puzzle') ||
+      message.includes('Error: Failed') ||
+      message.includes('Error: Generation failed')
+    )) {
+      return
+    }
+    
+    // Suppress console.error calls from test error scenarios
+    if (typeof message === 'string' && message.includes('console.call [as error]')) {
+      return
+    }
+    
     originalConsoleError.call(console, ...args)
   }
 })
