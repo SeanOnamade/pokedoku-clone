@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Pokemon } from '@/types';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabase';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, ChevronRight, Zap, Crown, Star } from 'lucide-react';
 
@@ -43,10 +43,7 @@ interface EvolutionNode {
   evolutionMethod?: string;
 }
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+// Use centralized Supabase client that safely handles missing env vars in CI
 
 export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
   const [evolutionChain, setEvolutionChain] = useState<EvolutionChain | null>(null);
@@ -136,7 +133,7 @@ export default function EvolutionTree({ pokemon }: EvolutionTreeProps) {
 
       if (chainPokemon) {
         // Convert to our format
-        const evolutionPokemon = chainPokemon.map(p => ({
+        const evolutionPokemon = chainPokemon.map((p: any) => ({
           id: p.pokedex_number,
           name: p.name,
           sprite_url: p.sprite_url || '',

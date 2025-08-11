@@ -445,15 +445,15 @@ export default function PuzzleGrid({
         return;
       } else {
         // Not in hint mode, activate it
-        setShowHint(null);
-        setHintMode(true);
-        setShowHint("💡 Click a cell to get a hint!");
-        setTimeout(() => {
-          if (hintMode) { // Only clear if still in hint mode
-            setShowHint(null);
-          }
-        }, 3000);
-        return;
+      setShowHint(null);
+      setHintMode(true);
+      setShowHint("💡 Click a cell to get a hint!");
+      setTimeout(() => {
+        if (hintMode) { // Only clear if still in hint mode
+          setShowHint(null);
+        }
+      }, 3000);
+      return;
       }
     }
     
