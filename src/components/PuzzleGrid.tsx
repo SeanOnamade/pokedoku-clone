@@ -15,7 +15,7 @@ import { RotateCcw, Share2 } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { getConstraintColor } from '@/lib/pokemonTypeColors';
 import SharePuzzleModal from './puzzle-sharing/SharePuzzleModal';
-import { SharedPuzzle } from '@/lib/puzzleSharing';
+import { SharedPuzzle, PuzzleSharingService } from '@/lib/puzzleSharing';
 
 // Interface for the puzzle data that PuzzleGrid expects
 interface DailyPuzzleData {
@@ -143,6 +143,19 @@ export default function PuzzleGrid({
       setCurrentPuzzle(convertedPuzzle);
       setCurrentDifficulty(convertedPuzzle.difficulty);
       setPuzzleLoading(false);
+      
+      // Increment play count when puzzle is loaded
+      const incrementPlayCount = async () => {
+        try {
+          await PuzzleSharingService.incrementPlayCount(sharedPuzzle.share_code);
+          console.log('✅ Play count incremented for shared puzzle:', sharedPuzzle.share_code);
+        } catch (error) {
+          console.error('Failed to increment play count:', error);
+          // Don't block loading if play count fails
+        }
+      };
+      
+      incrementPlayCount();
       
       // Calculate difficulty analysis for the shared puzzle
       const calculateSharedPuzzleAnalysis = async () => {

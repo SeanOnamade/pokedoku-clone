@@ -179,6 +179,19 @@ export class PuzzleSharingService {
     return data;
   }
 
+  // Increment play count when someone starts playing a shared puzzle
+  static async incrementPlayCount(shareCode: string): Promise<void> {
+    const { data, error } = await supabase
+      .rpc('increment_shared_puzzle_play_count', {
+        share_code_param: shareCode
+      });
+
+    if (error) {
+      console.error('Failed to increment play count:', error);
+      // Don't throw error - play count is not critical for functionality
+    }
+  }
+
   // Rate a shared puzzle
   static async ratePuzzle(
     shareCode: string,
