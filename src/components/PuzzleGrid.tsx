@@ -15,6 +15,7 @@ import { RotateCcw, Share2 } from 'lucide-react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { getConstraintColor } from '@/lib/pokemonTypeColors';
 import SharePuzzleModal from './puzzle-sharing/SharePuzzleModal';
+import { SharedPuzzle } from '@/lib/puzzleSharing';
 
 // Interface for the puzzle data that PuzzleGrid expects
 interface DailyPuzzleData {
@@ -36,6 +37,7 @@ export interface PuzzleCompletionData {
 interface PuzzleGridProps {
   size: '2x2' | '3x3' | '4x4';
   puzzle?: DailyPuzzleData | null;
+  sharedPuzzle?: SharedPuzzle | null; // New prop for shared puzzles
   initialGrid?: GridCell[][];
   onGridChange?: (grid: GridCell[][]) => void;
   onPuzzleComplete?: (data: PuzzleCompletionData) => void;
@@ -43,6 +45,7 @@ interface PuzzleGridProps {
   onReplay?: () => void; // Function to restart puzzle with empty grid
   readonly?: boolean;
   isDailyMode?: boolean; // Disable difficulty and new puzzle controls
+  isSharedMode?: boolean; // New prop to indicate shared puzzle mode
 }
 
 // Helper function to get label for numeric difficulty
@@ -66,13 +69,15 @@ const getDifficultyLevel = (difficulty: number | string): DifficultyLevel => {
 export default function PuzzleGrid({ 
   size, 
   puzzle: providedPuzzle, 
+  sharedPuzzle,
   initialGrid, 
   onGridChange, 
   onPuzzleComplete, 
   onHintUsed, 
   onReplay,
   readonly = false,
-  isDailyMode = false
+  isDailyMode = false,
+  isSharedMode = false
 }: PuzzleGridProps) {
   const { settings } = useSettings();
   const gridDimension = parseInt(size.charAt(0));
@@ -99,6 +104,21 @@ export default function PuzzleGrid({
   const [showGradeExplanation, setShowGradeExplanation] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   
+  // Convert shared puzzle data to GeneratedPuzzle format
+  const convertSharedPuzzleToGeneratedPuzzle = (sharedPuzzle: SharedPuzzle): GeneratedPuzzle => {
+    return {
+      gridSize: sharedPuzzle.grid_size,
+      constraints: {
+        rows: sharedPuzzle.constraints.rows,
+        columns: sharedPuzzle.constraints.columns
+      },
+      difficulty: sharedPuzzle.difficulty_score ? 
+        (sharedPuzzle.difficulty_score <= 0.4 ? 'easy' : 
+         sharedPuzzle.difficulty_score <= 0.7 ? 'medium' : 'hard') : 'medium',
+      difficultyAnalysis: undefined // We'll calculate this if needed
+    };
+  };
+  
   // Grade explanation helper variables
   const idealTimes = { '2x2': 30, '3x3': 90, '4x4': 180 } as const; // seconds
   
@@ -111,27 +131,57 @@ export default function PuzzleGrid({
     }
   }, [settings.defaultDifficulty, isDailyMode, providedPuzzle]);
 
-  // Generate puzzle when grid size changes (only if no provided puzzle)
+  // Generate puzzle when size, provided puzzle, or difficulty changes
   useEffect(() => {
-    if (providedPuzzle) {
-      // Use the provided puzzle (from daily puzzle mode)
-        setCurrentPuzzle({
-          gridSize: size,
+    if (sharedPuzzle) {
+      // Handle shared puzzle
+      console.log('🎯 Loading shared puzzle:', sharedPuzzle.title);
+      const convertedPuzzle = convertSharedPuzzleToGeneratedPuzzle(sharedPuzzle);
+      setCurrentPuzzle(convertedPuzzle);
+      setCurrentDifficulty(convertedPuzzle.difficulty);
+      setPuzzleLoading(false);
+      
+      // Calculate difficulty analysis for the shared puzzle
+      const calculateSharedPuzzleAnalysis = async () => {
+        try {
+          const allPokemon = await getAllPokemon();
+          const pokemonData = allPokemon.map(convertSupabasePokemonToPokemon);
+          const analysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+            convertedPuzzle.constraints.rows, 
+            convertedPuzzle.constraints.columns, 
+            pokemonData
+          );
+          setDifficultyAnalysis(analysis);
+        } catch (analysisError) {
+          console.error('Failed to analyze shared puzzle difficulty:', analysisError);
+          setDifficultyAnalysis(null);
+        }
+      };
+      
+      calculateSharedPuzzleAnalysis();
+    } else if (providedPuzzle) {
+      // Handle daily puzzle
+      console.log('📅 Loading daily puzzle');
+      const dailyPuzzle: GeneratedPuzzle = {
+        gridSize: size,
         constraints: {
           rows: providedPuzzle.rowConstraints,
           columns: providedPuzzle.colConstraints
         },
-        difficulty: getDifficultyLevel(providedPuzzle.difficulty || 0.5)
-      });
+        difficulty: getDifficultyLevel(providedPuzzle.difficulty || settings.defaultDifficulty),
+        difficultyAnalysis: undefined
+      };
+      setCurrentPuzzle(dailyPuzzle);
+      setCurrentDifficulty(dailyPuzzle.difficulty);
       
-      // Calculate difficulty analysis for the provided puzzle
+      // Calculate difficulty analysis for the daily puzzle
       const calculateDailyPuzzleAnalysis = async () => {
         try {
           const allPokemon = await getAllPokemon();
           const pokemonData = allPokemon.map(convertSupabasePokemonToPokemon);
           const analysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
-            providedPuzzle.rowConstraints,
-            providedPuzzle.colConstraints,
+            dailyPuzzle.constraints.rows, 
+            dailyPuzzle.constraints.columns, 
             pokemonData
           );
           setDifficultyAnalysis(analysis);
@@ -145,9 +195,9 @@ export default function PuzzleGrid({
       setPuzzleLoading(false);
     } else {
       // Generate new random puzzle with current difficulty preference
-    generatePuzzle();
+      generatePuzzle();
     }
-  }, [size, providedPuzzle, settings.defaultDifficulty]);
+  }, [size, providedPuzzle, sharedPuzzle, settings.defaultDifficulty]);
 
   // Initialize grid when puzzle changes
   useEffect(() => {
@@ -608,7 +658,7 @@ export default function PuzzleGrid({
           <div className="flex justify-between items-center mb-4">
             {/* Difficulty Selector - Only show for random puzzles */}
             <div className="relative">
-              {!isDailyMode ? (
+              {!isDailyMode && !isSharedMode ? (
                 <button
                   onClick={() => setShowDifficultySelector(!showDifficultySelector)}
                   onMouseEnter={() => setShowDifficultyInfo(true)}
@@ -632,7 +682,7 @@ export default function PuzzleGrid({
               )}
 
               {/* Difficulty Dropdown - Only for random puzzles */}
-              {showDifficultySelector && !isDailyMode && (
+              {showDifficultySelector && !isDailyMode && !isSharedMode && (
                 <div className="absolute top-full left-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-10 min-w-[120px]" style={{
                   backgroundColor: 'var(--bg-secondary)',
                   borderColor: 'var(--border-secondary)',
@@ -677,7 +727,7 @@ export default function PuzzleGrid({
               </button>
               
               {/* New Puzzle Button - Only for random puzzles */}
-              {!isDailyMode && (
+              {!isDailyMode && !isSharedMode && (
                 <button
                   onClick={generatePuzzle}
                   disabled={puzzleLoading}
@@ -1124,7 +1174,7 @@ export default function PuzzleGrid({
                 >
                   Play Again
                 </button>
-                {!isDailyMode && (
+                {!isDailyMode && !isSharedMode && (
                   <button
                     onClick={() => setShowShareModal(true)}
                     className="px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium transition-colors flex items-center gap-2"

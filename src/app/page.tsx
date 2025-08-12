@@ -8,8 +8,9 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { isDatabasePopulated } from '@/lib/supabase';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Calendar, Shuffle } from 'lucide-react';
+import { SharedPuzzle } from '@/lib/puzzleSharing';
 
-type GameMode = 'random' | 'daily';
+type GameMode = 'random' | 'daily' | 'shared';
 
 export default function Home() {
   const { settings } = useSettings();
@@ -17,15 +18,34 @@ export default function Home() {
   const [gameMode, setGameMode] = useState<GameMode>('random');
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [dbReady, setDbReady] = useState(false);
+  const [sharedPuzzle, setSharedPuzzle] = useState<SharedPuzzle | null>(null);
 
-  // Update grid size when settings change (only if not overridden by user)
+  // Check for shared puzzle data on component mount
   useEffect(() => {
-    // Only apply default if user hasn't explicitly changed it
-    // This prevents settings changes from overriding user's current selection
-    if (gridSize === settings.defaultGridSize) {
+    const storedPuzzle = sessionStorage.getItem('sharedPuzzle');
+    if (storedPuzzle) {
+      try {
+        const puzzle = JSON.parse(storedPuzzle);
+        setSharedPuzzle(puzzle);
+        setGameMode('shared');
+        setGridSize(puzzle.grid_size as '2x2' | '3x3' | '4x4');
+        // Clear the stored puzzle data
+        sessionStorage.removeItem('sharedPuzzle');
+      } catch (error) {
+        console.error('Failed to parse shared puzzle data:', error);
+        sessionStorage.removeItem('sharedPuzzle');
+      }
+    }
+  }, []);
+
+  // Update grid size when settings change (only if not overridden by user or shared puzzle)
+  useEffect(() => {
+    // Only apply default if user hasn't explicitly changed it and no shared puzzle is loaded
+    // This prevents settings changes from overriding user's current selection or shared puzzle grid size
+    if (gridSize === settings.defaultGridSize && !sharedPuzzle) {
       setGridSize(settings.defaultGridSize);
     }
-  }, [settings.defaultGridSize]);
+  }, [settings.defaultGridSize, sharedPuzzle]);
 
   // Check database status on app load
   useEffect(() => {
@@ -88,11 +108,12 @@ export default function Home() {
           }}>
             <button
               onClick={() => setGameMode('random')}
+              disabled={gameMode === 'shared'}
               className={`px-4 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 flex items-center justify-center gap-2 flex-1 ${
                 gameMode === 'random'
                   ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
                   : 'hover:transform hover:scale-102'
-              }`}
+              } ${gameMode === 'shared' ? 'opacity-50 cursor-not-allowed' : ''}`}
               style={gameMode !== 'random' ? {
                 color: 'var(--text-secondary)',
                 backgroundColor: 'transparent'
@@ -103,11 +124,12 @@ export default function Home() {
             </button>
             <button
               onClick={() => setGameMode('daily')}
+              disabled={gameMode === 'shared'}
               className={`px-4 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 flex items-center justify-center gap-2 flex-1 ${
                 gameMode === 'daily'
                   ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
                   : 'hover:transform hover:scale-102'
-              }`}
+              } ${gameMode === 'shared' ? 'opacity-50 cursor-not-allowed' : ''}`}
               style={gameMode !== 'daily' ? {
                 color: 'var(--text-secondary)',
                 backgroundColor: 'transparent'
@@ -131,11 +153,12 @@ export default function Home() {
               <button
                 key={size}
                 onClick={() => setGridSize(size)}
+                disabled={gameMode === 'shared'}
                 className={`px-3 py-2 sm:px-6 sm:py-3 rounded-md sm:rounded-lg text-xs sm:text-sm font-bold transition-all mx-0.5 sm:mx-1 ${
                   gridSize === size
                     ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg transform scale-105'
                     : 'hover:transform hover:scale-102'
-                }`}
+                } ${gameMode === 'shared' ? 'opacity-50 cursor-not-allowed' : ''}`}
                 style={gridSize !== size ? {
                   color: 'var(--text-secondary)',
                   backgroundColor: 'transparent'
@@ -162,13 +185,35 @@ export default function Home() {
             </div>
           }
         >
+          {/* Shared Puzzle Indicator */}
+          {gameMode === 'shared' && sharedPuzzle && (
+            <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg text-center">
+              <p className="text-blue-800 dark:text-blue-200 font-medium">
+                🎯 Playing Shared Puzzle: <strong>{sharedPuzzle.title}</strong>
+              </p>
+              {sharedPuzzle.description && (
+                <p className="text-blue-600 dark:text-blue-300 text-sm mt-1">
+                  {sharedPuzzle.description}
+                </p>
+              )}
+            </div>
+          )}
+          
           {gameMode === 'random' ? (
             <PuzzleGrid size={gridSize} />
-          ) : (
+          ) : gameMode === 'daily' ? (
             <DailyPuzzleMode 
               gridSize={gridSize} 
               onBack={() => setGameMode('random')} 
             />
+          ) : gameMode === 'shared' && sharedPuzzle ? (
+            <PuzzleGrid 
+              size={gridSize} 
+              sharedPuzzle={sharedPuzzle}
+              isSharedMode={true}
+            />
+          ) : (
+            <PuzzleGrid size={gridSize} />
           )}
         </ErrorBoundary>
         </div>
