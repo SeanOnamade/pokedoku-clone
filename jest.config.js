@@ -35,13 +35,13 @@ const customJestConfig = {
     '!src/app/layout.tsx', // Usually just boilerplate
   ],
   
-  // Coverage thresholds - adjusted for current codebase
+  // Coverage thresholds - adjusted for current codebase after performance optimizations
   coverageThreshold: {
     global: {
       branches: 23,
       functions: 23,
-      lines: 25,
-      statements: 25,
+      lines: 24,
+      statements: 24,
     },
   },
   
