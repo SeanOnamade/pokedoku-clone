@@ -80,7 +80,6 @@ export default function PuzzleGrid({
   isSharedMode = false
 }: PuzzleGridProps) {
   const { settings } = useSettings();
-  const gridDimension = parseInt(size.charAt(0));
   const [grid, setGrid] = useState<GridCell[][]>([]);
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
   const [showPokemonSelector, setShowPokemonSelector] = useState(false);
@@ -103,6 +102,10 @@ export default function PuzzleGrid({
   const [completionScoreBreakdown, setCompletionScoreBreakdown] = useState<ScoreBreakdown | null>(null);
   const [showGradeExplanation, setShowGradeExplanation] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  
+  // For shared puzzles, use the puzzle's grid size; otherwise use the size prop
+  const effectiveGridSize = isSharedMode && currentPuzzle?.gridSize ? currentPuzzle.gridSize : size;
+  const gridDimension = parseInt(effectiveGridSize.charAt(0));
   
   // Convert shared puzzle data to GeneratedPuzzle format
   const convertSharedPuzzleToGeneratedPuzzle = (sharedPuzzle: SharedPuzzle): GeneratedPuzzle => {
@@ -254,9 +257,9 @@ export default function PuzzleGrid({
     try {
       setPuzzleLoading(true);
       setGenerationAttempts(0); // Reset attempts counter
-      console.log(`🔄 Generating ${currentDifficulty} ${size} puzzle...`);
+      console.log(`🔄 Generating ${currentDifficulty} ${effectiveGridSize} puzzle...`);
       
-      const puzzle = await puzzleGenerator.generateRandomPuzzle(size, currentDifficulty);
+      const puzzle = await puzzleGenerator.generateRandomPuzzle(effectiveGridSize, currentDifficulty);
       
       console.log('Generated puzzle:', puzzle);
       setCurrentPuzzle(puzzle);
@@ -1023,7 +1026,7 @@ export default function PuzzleGrid({
                         <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Your Performance:</p>
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <div>• <strong>Guess efficiency:</strong> {Math.round((Math.min(gridDimension * gridDimension, guessCount) / guessCount) * 100)}%</div>
-                          <div>• <strong>Time efficiency:</strong> {completionTime ? Math.round((idealTimes[size] / (completionTime / 1000)) * 100) : 0}%</div>
+                          <div>• <strong>Time efficiency:</strong> {completionTime ? Math.round((idealTimes[effectiveGridSize] / (completionTime / 1000)) * 100) : 0}%</div>
                           <div>• <strong>Hints used:</strong> {hintsUsed} (-{hintsUsed * 10}%)</div>
                           <div>• <strong>Wrong guesses:</strong> {wrongGuesses} (-{wrongGuesses * 5}%)</div>
         </div>
@@ -1038,7 +1041,7 @@ export default function PuzzleGrid({
                             {(() => {
                               const isPerfectGame = completionScoreBreakdown.perfectGameBonus > 0;
                               const performance = completionTime ? Math.round(calculatePerformancePercentage({
-                                gridSize: size,
+                                gridSize: effectiveGridSize,
                                 totalGuesses: guessCount,
                                 wrongGuesses,
                                 hintsUsed,
@@ -1059,7 +1062,7 @@ export default function PuzzleGrid({
                           <div className="flex justify-between">
                             <span><strong>S:</strong> 85%+ performance</span>
                             {completionTime && Math.round(calculatePerformancePercentage({
-                              gridSize: size,
+                              gridSize: effectiveGridSize,
                               totalGuesses: guessCount,
                               wrongGuesses,
                               hintsUsed,
@@ -1072,7 +1075,7 @@ export default function PuzzleGrid({
                           <div className="flex justify-between">
                             <span><strong>A+:</strong> 75%+ performance</span>
                             {completionTime && Math.round(calculatePerformancePercentage({
-                              gridSize: size,
+                              gridSize: effectiveGridSize,
                               totalGuesses: guessCount,
                               wrongGuesses,
                               hintsUsed,
@@ -1101,8 +1104,8 @@ export default function PuzzleGrid({
                             {guessCount > gridDimension * gridDimension && (
                               <div>• <strong>Optimize guesses:</strong> Aim for {gridDimension * gridDimension} total guesses</div>
                             )}
-                            {completionTime && Math.floor(completionTime / 1000) > idealTimes[size] && (
-                              <div>• <strong>Speed up:</strong> Try to finish under {idealTimes[size]}s for speed bonus</div>
+                            {completionTime && Math.floor(completionTime / 1000) > idealTimes[effectiveGridSize] && (
+                              <div>• <strong>Speed up:</strong> Try to finish under {idealTimes[effectiveGridSize]}s for speed bonus</div>
                             )}
                             {completionScoreBreakdown.perfectGameBonus === 0 && (
                               <div>• <strong>Perfect game needed for S+:</strong> {gridDimension * gridDimension} guesses, 0 hints, 0 wrong guesses</div>
@@ -1213,7 +1216,7 @@ export default function PuzzleGrid({
           isOpen={showShareModal}
           onClose={() => setShowShareModal(false)}
           puzzleData={{
-            grid_size: size,
+            grid_size: currentPuzzle.gridSize,
             constraints: {
               rows: currentPuzzle.constraints.rows,
               columns: currentPuzzle.constraints.columns

@@ -53,7 +53,23 @@ describe('PuzzleGrid', () => {
     jest.clearAllMocks()
     // Reset mock implementation to return resolved promise by default
     const { puzzleGenerator } = require('@/lib/puzzleGenerator')
-    puzzleGenerator.generateRandomPuzzle.mockResolvedValue(mockGeneratedPuzzle)
+    // Make mock responsive to grid size parameter
+    puzzleGenerator.generateRandomPuzzle.mockImplementation((gridSize: '2x2' | '3x3' | '4x4') => {
+      const basePuzzle = { ...mockGeneratedPuzzle, gridSize }
+      // Adjust constraints based on grid size
+      if (gridSize === '2x2') {
+        basePuzzle.constraints = {
+          rows: ['Fire', 'Water'],
+          columns: ['Kanto', 'Johto']
+        }
+      } else if (gridSize === '4x4') {
+        basePuzzle.constraints = {
+          rows: ['Fire', 'Water', 'Grass', 'Electric'],
+          columns: ['Kanto', 'Johto', 'Hoenn', 'Sinnoh']
+        }
+      }
+      return Promise.resolve(basePuzzle)
+    })
   })
 
   it('should render grid with correct size', async () => {

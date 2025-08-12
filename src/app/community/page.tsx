@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Search, Filter, Play, Star, Users, Calendar, Zap } from 'lucide-react';
 import { PuzzleSharingService, SharedPuzzle, SharedPuzzleFilters } from '../../lib/puzzleSharing';
 import PlaySharedPuzzleModal from '../../components/puzzle-sharing/PlaySharedPuzzleModal';
+import Header from '@/components/Header';
 
 export default function CommunityPage() {
   const router = useRouter();
@@ -74,42 +75,56 @@ export default function CommunityPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-            Community Puzzles
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400">
-            Discover and play puzzles created by the community
-          </p>
-        </div>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-primary)' }}>
+      <Header />
+      <main className="px-3 sm:px-4 py-6 sm:py-8">
+        <div className="max-w-6xl mx-auto w-full">
+          {/* Page Header */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2" style={{ color: 'var(--text-primary)' }}>
+              Community Puzzles
+            </h1>
+            <p style={{ color: 'var(--text-secondary)' }}>
+              Discover and play puzzles created by the community
+            </p>
+          </div>
 
         {/* Search and Filters */}
         <div className="mb-6 space-y-4">
           {/* Search Bar */}
           <div className="flex gap-2">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5" style={{ color: 'var(--text-tertiary)' }} />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
                 placeholder="Search puzzles by title or description..."
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800 dark:text-white"
+                className="w-full pl-10 pr-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                style={{
+                  backgroundColor: 'var(--bg-secondary)',
+                  borderColor: 'var(--border-secondary)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid'
+                }}
               />
             </div>
             <button
               onClick={handleSearch}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
             >
               Search
             </button>
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 dark:text-white flex items-center gap-2"
+              className="px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
+              style={{
+                backgroundColor: 'var(--bg-secondary)',
+                borderColor: 'var(--border-secondary)',
+                color: 'var(--text-primary)',
+                border: '1px solid'
+              }}
             >
               <Filter className="w-4 h-4" />
               Filters
@@ -118,16 +133,26 @@ export default function CommunityPage() {
 
           {/* Filter Panel */}
           {showFilters && (
-            <div className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
+            <div className="p-4 rounded-lg" style={{
+              backgroundColor: 'var(--bg-secondary)',
+              borderColor: 'var(--border-secondary)',
+              border: '1px solid'
+            }}>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                     Sort By
                   </label>
                   <select
                     value={filters.sort_by}
                     onChange={(e) => setFilters({ ...filters, sort_by: e.target.value as any })}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    className="w-full px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    style={{
+                      backgroundColor: 'var(--bg-primary)',
+                      borderColor: 'var(--border-secondary)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid'
+                    }}
                   >
                     <option value="newest">Newest First</option>
                     <option value="popular">Most Popular</option>
@@ -136,13 +161,19 @@ export default function CommunityPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                     Grid Size
                   </label>
                   <select
                     value={filters.grid_size || ''}
                     onChange={(e) => setFilters({ ...filters, grid_size: e.target.value as any || undefined })}
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:text-white"
+                    className="w-full px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    style={{
+                      backgroundColor: 'var(--bg-primary)',
+                      borderColor: 'var(--border-secondary)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid'
+                    }}
                   >
                     <option value="">All Sizes</option>
                     <option value="2x2">2x2</option>
@@ -156,9 +187,12 @@ export default function CommunityPage() {
                       type="checkbox"
                       checked={filters.featured_only || false}
                       onChange={(e) => setFilters({ ...filters, featured_only: e.target.checked || undefined })}
-                      className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                      className="rounded text-blue-600 focus:ring-blue-500"
+                      style={{
+                        borderColor: 'var(--border-secondary)'
+                      }}
                     />
-                    <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">Featured Only</span>
+                    <span className="ml-2 text-sm" style={{ color: 'var(--text-secondary)' }}>Featured Only</span>
                   </label>
                 </div>
               </div>
@@ -170,7 +204,7 @@ export default function CommunityPage() {
         {loading && (
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600 dark:text-gray-400">Loading puzzles...</p>
+            <p className="mt-4" style={{ color: 'var(--text-secondary)' }}>Loading puzzles...</p>
           </div>
         )}
 
@@ -180,16 +214,21 @@ export default function CommunityPage() {
             {puzzles.map((puzzle) => (
               <div
                 key={puzzle.id}
-                className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow"
+                className="rounded-lg transition-shadow hover:shadow-lg"
+                style={{
+                  backgroundColor: 'var(--bg-secondary)',
+                  borderColor: 'var(--border-secondary)',
+                  border: '1px solid'
+                }}
               >
                 <div className="p-6">
                   {/* Header */}
                   <div className="flex justify-between items-start mb-3">
                     <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900 dark:text-white mb-1 line-clamp-2">
+                      <h3 className="font-semibold mb-1 line-clamp-2" style={{ color: 'var(--text-primary)' }}>
                         {puzzle.title}
                       </h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                         by Anonymous
                       </p>
                     </div>
@@ -202,7 +241,7 @@ export default function CommunityPage() {
 
                   {/* Description */}
                   {puzzle.description && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 line-clamp-2">
+                    <p className="text-sm mb-4 line-clamp-2" style={{ color: 'var(--text-secondary)' }}>
                       {puzzle.description}
                     </p>
                   )}
@@ -210,24 +249,24 @@ export default function CommunityPage() {
                   {/* Stats */}
                   <div className="grid grid-cols-2 gap-4 mb-4 text-sm">
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Grid:</span>
-                      <span className="ml-1 font-medium text-gray-900 dark:text-white">{puzzle.grid_size}</span>
+                      <span style={{ color: 'var(--text-tertiary)' }}>Grid:</span>
+                      <span className="ml-1 font-medium" style={{ color: 'var(--text-primary)' }}>{puzzle.grid_size}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Plays:</span>
-                      <span className="ml-1 font-medium text-gray-900 dark:text-white">{puzzle.play_count}</span>
+                      <span style={{ color: 'var(--text-tertiary)' }}>Plays:</span>
+                      <span className="ml-1 font-medium" style={{ color: 'var(--text-primary)' }}>{puzzle.play_count}</span>
                     </div>
                     {puzzle.total_ratings > 0 && (
                       <div>
-                        <span className="text-gray-500 dark:text-gray-400">Rating:</span>
-                        <span className="ml-1 font-medium text-gray-900 dark:text-white">
+                        <span style={{ color: 'var(--text-tertiary)' }}>Rating:</span>
+                        <span className="ml-1 font-medium" style={{ color: 'var(--text-primary)' }}>
                           ⭐ {Math.round(puzzle.average_rating * 10) / 10}
                         </span>
                       </div>
                     )}
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Created:</span>
-                      <span className="ml-1 font-medium text-gray-900 dark:text-white">
+                      <span style={{ color: 'var(--text-tertiary)' }}>Created:</span>
+                      <span className="ml-1 font-medium" style={{ color: 'var(--text-primary)' }}>
                         {formatTimeAgo(puzzle.created_at)}
                       </span>
                     </div>
@@ -237,7 +276,7 @@ export default function CommunityPage() {
                   <div className="flex gap-2">
                     <button
                       onClick={() => handlePlayPuzzle(puzzle)}
-                      className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex items-center justify-center gap-2"
+                      className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
                     >
                       <Play className="w-4 h-4" />
                       Play
@@ -247,7 +286,13 @@ export default function CommunityPage() {
                         setSelectedPuzzle(puzzle);
                         setShowPlayModal(true);
                       }}
-                      className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300"
+                      className="px-3 py-2 rounded-md transition-colors"
+                      style={{
+                        backgroundColor: 'var(--bg-primary)',
+                        borderColor: 'var(--border-secondary)',
+                        color: 'var(--text-secondary)',
+                        border: '1px solid'
+                      }}
                     >
                       Share Code: {puzzle.share_code}
                     </button>
@@ -261,18 +306,19 @@ export default function CommunityPage() {
         {/* Empty State */}
         {!loading && puzzles.length === 0 && (
           <div className="text-center py-12">
-            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Search className="w-8 h-8 text-gray-400" />
+            <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+              <Search className="w-8 h-8" style={{ color: 'var(--text-tertiary)' }} />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
+            <h3 className="text-lg font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
               No puzzles found
             </h3>
-            <p className="text-gray-600 dark:text-gray-400">
+            <p style={{ color: 'var(--text-secondary)' }}>
               {searchTerm ? 'Try adjusting your search terms or filters' : 'Be the first to share a puzzle with the community!'}
             </p>
           </div>
         )}
-      </div>
+        </div>
+      </main>
 
       {/* Play Shared Puzzle Modal */}
       <PlaySharedPuzzleModal
