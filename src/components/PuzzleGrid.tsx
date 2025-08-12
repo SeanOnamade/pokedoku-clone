@@ -213,7 +213,7 @@ export default function PuzzleGrid({
       // Generate new random puzzle with current difficulty preference
       generatePuzzle();
     }
-  }, [size, providedPuzzle, sharedPuzzle, settings.defaultDifficulty]);
+  }, [size, providedPuzzle, sharedPuzzle]);
 
   // Initialize grid when puzzle changes
   useEffect(() => {
