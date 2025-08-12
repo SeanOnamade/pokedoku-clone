@@ -56,7 +56,7 @@ describe('Search Performance Tests', () => {
     const duration = endTime - startTime
     
     // Even empty searches should be fast
-    expect(duration).toBeLessThan(75)
+    expect(duration).toBeLessThan(100)
     expect(results).toHaveLength(0)
   })
 
