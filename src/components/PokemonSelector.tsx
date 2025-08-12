@@ -32,10 +32,10 @@ export default function PokemonSelector({
   const [allPokemon, setAllPokemon] = useState<Pokemon[]>([]);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Check if Supabase database is available and load Pokemon data
+  // Check if Supabase database is available (but don't load all Pokemon upfront)
   useEffect(() => {
     const checkDatabase = async () => {
-      // Only load data when the selector is actually open
+      // Only check database when the selector is actually open
       if (!isOpen) return;
       
       const isPopulated = await isDatabasePopulated();
@@ -43,15 +43,7 @@ export default function PokemonSelector({
       
       if (isPopulated) {
         console.log('🚀 Using Supabase for enhanced Pokemon search!');
-        // Load all Pokemon data for fuzzy search
-        try {
-          const supabasePokemon = await getAllPokemon();
-          const convertedPokemon: Pokemon[] = supabasePokemon.map(convertSupabasePokemonToPokemon);
-          setAllPokemon(convertedPokemon);
-          console.log(`⚡ Loaded ${convertedPokemon.length} Pokemon for fuzzy search!`);
-        } catch (error) {
-          console.error('Failed to load Pokemon data:', error);
-        }
+        // Note: Pokemon data will be loaded on-demand for searches to improve performance
       }
     };
     checkDatabase();
@@ -128,20 +120,36 @@ export default function PokemonSelector({
       let results: Pokemon[] = [];
       
       if (useSupabase && allPokemon.length > 0) {
-        // Use client-side fuzzy search with Supabase data (no timeout needed - should be instant)
+        // Use client-side fuzzy search with cached Supabase data (no timeout needed - should be instant)
         const { enhancedPokemonSearch } = await import('@/lib/fuzzySearch');
         results = await enhancedPokemonSearch(allPokemon, query, 8);
         console.log(`⚡ Fuzzy search found ${results.length} Pokemon instantly!`);
       } else if (useSupabase) {
-        // Fallback to Supabase search if fuzzy search data isn't ready (with timeout)
-        const searchTimeout = new Promise<never>((_, reject) => 
-          setTimeout(() => reject(new Error('Search timeout')), 10000)
-        );
-        const supabaseSearchPromise = searchPokemon(query, 8).then(results => 
-          results.map(convertSupabasePokemonToPokemon)
-        );
-        results = await Promise.race([supabaseSearchPromise, searchTimeout]);
-        console.log(`🔄 Supabase fallback found ${results.length} Pokemon`);
+        // Load Pokemon data on-demand if not already loaded
+        if (allPokemon.length === 0) {
+          try {
+            const supabasePokemon = await getAllPokemon();
+            const convertedPokemon: Pokemon[] = supabasePokemon.map(convertSupabasePokemonToPokemon);
+            setAllPokemon(convertedPokemon);
+            console.log(`⚡ Loaded ${convertedPokemon.length} Pokemon for search (on-demand)`);
+            
+            // Now use fuzzy search with the loaded data
+            const { enhancedPokemonSearch } = await import('@/lib/fuzzySearch');
+            results = await enhancedPokemonSearch(convertedPokemon, query, 8);
+            console.log(`⚡ Fuzzy search found ${results.length} Pokemon!`);
+          } catch (error) {
+            console.error('Failed to load Pokemon data on-demand:', error);
+            // Fallback to direct Supabase search
+            const supabaseResults = await searchPokemon(query, 8);
+            results = supabaseResults.map(convertSupabasePokemonToPokemon);
+            console.log(`🔄 Supabase fallback found ${results.length} Pokemon`);
+          }
+        } else {
+          // Use already loaded data for fuzzy search
+          const { enhancedPokemonSearch } = await import('@/lib/fuzzySearch');
+          results = await enhancedPokemonSearch(allPokemon, query, 8);
+          console.log(`⚡ Fuzzy search found ${results.length} Pokemon!`);
+        }
       } else {
         // Final fallback to PokeAPI
         try {

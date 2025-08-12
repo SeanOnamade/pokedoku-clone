@@ -274,7 +274,18 @@ export async function getPokemonByConstraints(
   return data || [];
 }
 
+// Simple cache for getAllPokemon to avoid repeated expensive calls
+let pokemonCache: SupabasePokemon[] | null = null;
+let cacheTimestamp: number | null = null;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
 export async function getAllPokemon(limit: number = 5000): Promise<SupabasePokemon[]> {
+  // Check cache first
+  if (pokemonCache && cacheTimestamp && (Date.now() - cacheTimestamp < CACHE_DURATION)) {
+    console.log(`📊 getAllPokemon using cached data (${pokemonCache.length} Pokemon)`);
+    return pokemonCache;
+  }
+  
   // Use pagination to ensure we get ALL Pokemon, not just 1000
   const allPokemon: SupabasePokemon[] = [];
   let hasMore = true;
@@ -303,6 +314,11 @@ export async function getAllPokemon(limit: number = 5000): Promise<SupabasePokem
   }
   
   console.log(`📊 getAllPokemon loaded ${allPokemon.length} total Pokemon including regional forms`);
+  
+  // Update cache
+  pokemonCache = allPokemon;
+  cacheTimestamp = Date.now();
+  
   return allPokemon;
 }
 

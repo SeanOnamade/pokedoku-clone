@@ -63,15 +63,15 @@ class PuzzleGeneratorService {
         
         console.log(`⚡ Puzzle generator initialized with ${this.allPokemon.length} Pokemon from Supabase!`);
         
-        // Run diagnostics in development
-        if (process.env.NODE_ENV === 'development') {
-          console.log('🔍 Running constraint diagnostics...');
-          setTimeout(() => {
-            diagnoseConstraintData();
-            diagnoseEvolutionStages(); 
-            diagnoseSpecialCategories();
-          }, 1000);
-        }
+        // Diagnostics disabled for performance - can be manually enabled if needed
+        // if (process.env.NODE_ENV === 'development') {
+        //   console.log('🔍 Running constraint diagnostics...');
+        //   setTimeout(() => {
+        //     diagnoseConstraintData();
+        //     diagnoseEvolutionStages(); 
+        //     diagnoseSpecialCategories();
+        //   }, 1000);
+        // }
       } else {
         console.log('🔄 Supabase not available, cannot initialize puzzle generator');
         console.warn('⚠️ No Pokemon data available for puzzle generation');
