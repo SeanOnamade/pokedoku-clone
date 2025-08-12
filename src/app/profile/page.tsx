@@ -61,7 +61,7 @@ export default function ProfilePage() {
 
   // Load data based on active tab
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
 
     if (activeTab === 'gallery' || activeTab === 'overview') {
       loadGalleryData();
@@ -71,7 +71,7 @@ export default function ProfilePage() {
     if (activeTab === 'achievements' || activeTab === 'overview') {
       loadAchievements();
     }
-  }, [user, activeTab]);
+  }, [user?.id, activeTab]); // Use user.id instead of user object
 
   // Listen for achievement unlocks
   useEffect(() => {
@@ -139,7 +139,7 @@ export default function ProfilePage() {
       window.removeEventListener('achievementUnlocked', handleAchievementUnlock);
       window.removeEventListener('achievementProgress', handleAchievementProgress);
     };
-  }, [showToast, activeTab]);
+  }, [activeTab]); // Remove showToast dependency to prevent unnecessary re-renders
 
   // Load gallery data
   const loadGalleryData = async (page: number = 1, newFilters: GalleryFilters = filters) => {

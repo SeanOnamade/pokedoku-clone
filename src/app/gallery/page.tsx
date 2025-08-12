@@ -65,7 +65,7 @@ export default function GalleryPage() {
     } else {
       setLoading(false);
     }
-  }, [user]);
+  }, [user?.id]); // Use user.id instead of user object to prevent unnecessary re-renders
 
   // Handle filter changes
   const handleFilterChange = (newFilters: GalleryFilters) => {

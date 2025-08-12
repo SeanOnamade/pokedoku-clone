@@ -21,7 +21,11 @@ export default function CommunityPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
-    loadPuzzles();
+    const timeoutId = setTimeout(() => {
+      loadPuzzles();
+    }, 100); // Small debounce to prevent rapid successive calls
+
+    return () => clearTimeout(timeoutId);
   }, [filters]);
 
   const loadPuzzles = async () => {

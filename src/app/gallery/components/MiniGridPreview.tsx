@@ -13,9 +13,27 @@ export default function MiniGridPreview({ completion }: MiniGridPreviewProps) {
   const getGridData = () => {
     try {
       const gridData = completion.completed_grid;
+      // Debug logging disabled for performance
+      // console.log(`🔍 MiniGridPreview for ${completion.grid_size}:`, { gridData });
+      
       if (!gridData || !Array.isArray(gridData)) {
+        console.warn(`⚠️ Invalid grid data for ${completion.grid_size}, creating fallback`);
         return Array(gridDimension).fill(null).map(() => Array(gridDimension).fill(null));
       }
+      
+      // Ensure the grid matches expected dimensions
+      if (gridData.length !== gridDimension || gridData[0]?.length !== gridDimension) {
+        // Auto-fixing dimension mismatch (likely from old puzzle data)
+        // console.warn(`Grid dimension mismatch for ${completion.grid_size}`);
+        // Resize grid to match expected dimensions
+        const resizedGrid = Array(gridDimension).fill(null).map((_, row) =>
+          Array(gridDimension).fill(null).map((_, col) => 
+            gridData[row]?.[col] || { pokemon: null, isSelected: false }
+          )
+        );
+        return resizedGrid;
+      }
+      
       return gridData;
     } catch (error) {
       console.error('Error parsing grid data:', error);

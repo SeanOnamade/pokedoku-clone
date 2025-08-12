@@ -179,7 +179,7 @@ export default function PuzzleGrid({
       // Handle daily puzzle
       console.log('📅 Loading daily puzzle');
       const dailyPuzzle: GeneratedPuzzle = {
-        gridSize: size,
+        gridSize: size, // Daily puzzles always use the size prop correctly
         constraints: {
           rows: providedPuzzle.rowConstraints,
           columns: providedPuzzle.colConstraints
@@ -410,7 +410,7 @@ export default function PuzzleGrid({
         
         // Calculate score breakdown for display
         const scoringFactors: ScoringFactors = {
-          gridSize: size,
+          gridSize: effectiveGridSize,
           difficultyAnalysis,
           difficultyScore: typeof currentPuzzle?.difficulty === 'number' ? currentPuzzle.difficulty : 0.5,
           totalGuesses: guessCount,
@@ -440,7 +440,7 @@ export default function PuzzleGrid({
           await savePuzzleCompletion({
             puzzleType: 'random',
             dailyPuzzleId: null,
-            gridSize: size,
+            gridSize: effectiveGridSize,
             completedGrid: newGrid,
             rowConstraints: currentPuzzle.constraints.rows,
             columnConstraints: currentPuzzle.constraints.columns,
@@ -966,7 +966,7 @@ export default function PuzzleGrid({
               </div>
               <div className="text-sm text-green-100 mt-2 opacity-90">
                 Performance: {Math.round(calculatePerformancePercentage({
-                  gridSize: size,
+                  gridSize: effectiveGridSize,
                   difficultyAnalysis,
                   difficultyScore: typeof currentPuzzle?.difficulty === 'number' ? currentPuzzle.difficulty : 0.5,
                   totalGuesses: guessCount,
