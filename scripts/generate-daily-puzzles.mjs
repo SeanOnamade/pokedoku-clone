@@ -6,11 +6,13 @@
  * This script generates daily puzzles for all grid sizes.
  * It can be run manually or scheduled via cron/GitHub Actions.
  * 
+ * By default, it generates puzzles for TOMORROW to ensure they're always ready.
+ * 
  * Usage:
  *   node scripts/generate-daily-puzzles.mjs [date]
  *   
  * Examples:
- *   node scripts/generate-daily-puzzles.mjs              # Generate for today
+ *   node scripts/generate-daily-puzzles.mjs              # Generate for tomorrow
  *   node scripts/generate-daily-puzzles.mjs 2024-01-15  # Generate for specific date
  */
 
@@ -53,16 +55,16 @@ Usage:
   node scripts/generate-daily-puzzles.mjs [date] [options]
 
 Arguments:
-  date        Target date in YYYY-MM-DD format (default: today)
+  date        Target date in YYYY-MM-DD format (default: tomorrow)
 
 Options:
   --force     Force regeneration even if puzzles already exist
   --help, -h  Show this help message
 
 Examples:
-  node scripts/generate-daily-puzzles.mjs              # Generate for today
+  node scripts/generate-daily-puzzles.mjs              # Generate for tomorrow
   node scripts/generate-daily-puzzles.mjs 2024-01-15  # Generate for specific date
-  node scripts/generate-daily-puzzles.mjs --force     # Force regenerate today's puzzles
+  node scripts/generate-daily-puzzles.mjs --force     # Force regenerate tomorrow's puzzles
 `);
     process.exit(0);
   }
@@ -79,7 +81,9 @@ Examples:
       process.exit(1);
     }
   } else {
+    // Generate for TOMORROW by default to ensure puzzles are always ready
     targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + 1);
   }
 
   return {
