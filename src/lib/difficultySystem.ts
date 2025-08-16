@@ -27,38 +27,43 @@ export interface PuzzleDifficultyAnalysis {
  * Constraint difficulty tiers
  */
 export const CONSTRAINT_TIERS: ConstraintTiers = {
-  // Easy: All types and all regions (no special categories)
+  // Easy: Types and evolution stages only
   easy: [
     // All Types
     'Fire', 'Water', 'Grass', 'Electric', 'Normal', 'Flying', 'Psychic', 'Fighting',
     'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Ice', 'Dragon', 'Dark', 'Fairy',
-    // All Regions
-    'Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui'
+    // Evolution Stages
+    'Basic', 'First', 'Second', 'Final'
   ],
   
-  // Medium: All types, generations, regions, basic evolution stages
+  // Medium: Types, evolution stages, regions, generations, and common special categories
   medium: [
     // All Types
     'Fire', 'Water', 'Grass', 'Electric', 'Normal', 'Flying', 'Psychic', 'Fighting',
     'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Ice', 'Dragon', 'Dark', 'Fairy',
+    // Evolution Stages
+    'Basic', 'First', 'Second', 'Final',
     // All Regions
     'Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui',
     // All Generations
     'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Gen 6', 'Gen 7', 'Gen 8', 'Gen 9',
-    // Basic Evolution Stages
-    'Basic', 'First', 'Second', 'Final',
     // Common Special Categories
     'Legendary', 'Mythical'
   ],
   
   // Hard: Everything including rare special categories
   hard: [
-    // All from Medium
+    // All Types
     'Fire', 'Water', 'Grass', 'Electric', 'Normal', 'Flying', 'Psychic', 'Fighting',
     'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel', 'Ice', 'Dragon', 'Dark', 'Fairy',
-    'Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea',
+    // Evolution Stages
+    'Basic', 'First', 'Second', 'Final',
+    // All Regions
+    'Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Hisui',
+    // All Generations
     'Gen 1', 'Gen 2', 'Gen 3', 'Gen 4', 'Gen 5', 'Gen 6', 'Gen 7', 'Gen 8', 'Gen 9',
-    'Basic', 'First', 'Second', 'Final', 'Legendary', 'Mythical',
+    // Common Special Categories
+    'Legendary', 'Mythical',
     // Hard Special Categories
     'Baby', 'Fossil', 'Pseudo-Legendary', 'Starter', 'Ultra-Beast'
   ]

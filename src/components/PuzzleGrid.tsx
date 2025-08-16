@@ -252,11 +252,12 @@ export default function PuzzleGrid({
   // Timer effect
   useEffect(() => {
     if (!isCompleted) {
-    const timer = setInterval(() => {
-      setCurrentTime(Date.now());
+      const timer = setInterval(() => {
+        setCurrentTime(Date.now());
       }, 100);
-    return () => clearInterval(timer);
+      return () => clearInterval(timer);
     }
+    // No cleanup needed when completed, timer is already cleared
   }, [isCompleted]);
 
   // Close Pokemon selector when switching to hint mode
@@ -638,7 +639,7 @@ export default function PuzzleGrid({
               <div className="bg-slate-50 rounded-lg p-2 sm:p-3" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
                 <p className="font-bold text-slate-800" style={{ color: 'var(--text-primary)' }}>Time</p>
                 <p className="text-lg sm:text-xl font-bold text-purple-600 whitespace-nowrap tabular-nums">
-                  {isCompleted && completionTime ? formatTime(completionTime) : formatTime(elapsedTime)}
+                  {isCompleted && completionTime !== null ? formatTime(completionTime) : formatTime(elapsedTime)}
                 </p>
               </div>
               <div className="bg-slate-50 rounded-lg p-2 sm:p-3" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
@@ -1004,7 +1005,7 @@ export default function PuzzleGrid({
                 )}
                 <div className="flex justify-between">
                   <span className="font-medium">Time:</span>
-                  <span>{completionTime ? formatTime(completionTime) : formatTime(elapsedTime)}</span>
+                  <span>{completionTime !== null ? formatTime(completionTime) : formatTime(elapsedTime)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="font-medium">Hints Used:</span>
