@@ -46,6 +46,9 @@ interface PuzzleGridProps {
   readonly?: boolean;
   isDailyMode?: boolean; // Disable difficulty and new puzzle controls
   isSharedMode?: boolean; // New prop to indicate shared puzzle mode
+  // Props for daily mode timing override
+  externalStartTime?: number;
+  externalCurrentTime?: number;
 }
 
 // Helper function to get label for numeric difficulty
@@ -77,15 +80,17 @@ export default function PuzzleGrid({
   onReplay,
   readonly = false,
   isDailyMode = false,
-  isSharedMode = false
+  isSharedMode = false,
+  externalStartTime,
+  externalCurrentTime
 }: PuzzleGridProps) {
   const { settings } = useSettings();
   const [grid, setGrid] = useState<GridCell[][]>([]);
   const [selectedCell, setSelectedCell] = useState<[number, number] | null>(null);
   const [showPokemonSelector, setShowPokemonSelector] = useState(false);
   const [guessCount, setGuessCount] = useState(0);
-  const [startTime, setStartTime] = useState(Date.now());
-  const [currentTime, setCurrentTime] = useState(Date.now());
+  const [startTime, setStartTime] = useState(externalStartTime || Date.now());
+  const [currentTime, setCurrentTime] = useState(externalCurrentTime || Date.now());
   const [isCompleted, setIsCompleted] = useState(false);
   const [completionTime, setCompletionTime] = useState<number | null>(null);
   const [currentPuzzle, setCurrentPuzzle] = useState<GeneratedPuzzle | null>(null);
@@ -238,9 +243,9 @@ export default function PuzzleGrid({
     setSelectedCell(null);
     setShowPokemonSelector(false);
     setGuessCount(0);
-    const now = Date.now();
+    const now = externalStartTime || Date.now();
     setStartTime(now);
-    setCurrentTime(now);
+    setCurrentTime(externalCurrentTime || now);
     setIsCompleted(false);
     setCompletionTime(null);
     setHintsUsed(0);
@@ -249,16 +254,23 @@ export default function PuzzleGrid({
     // Don't reset generation attempts here - keep them visible until new generation starts
   }, [currentPuzzle, gridDimension, initialGrid]);
 
-  // Timer effect
+  // Timer effect - only run if not using external timing
   useEffect(() => {
-    if (!isCompleted) {
+    if (!isCompleted && !externalCurrentTime) {
       const timer = setInterval(() => {
         setCurrentTime(Date.now());
       }, 100);
       return () => clearInterval(timer);
     }
     // No cleanup needed when completed, timer is already cleared
-  }, [isCompleted]);
+  }, [isCompleted, externalCurrentTime]);
+
+  // Update currentTime when external timing is provided
+  useEffect(() => {
+    if (externalCurrentTime) {
+      setCurrentTime(externalCurrentTime);
+    }
+  }, [externalCurrentTime]);
 
   // Close Pokemon selector when switching to hint mode
   useEffect(() => {
@@ -320,9 +332,9 @@ export default function PuzzleGrid({
       setSelectedCell(null);
       setGuessCount(0);
       setWrongGuesses(0);
-      const now = Date.now();
+      const now = externalStartTime || Date.now();
       setStartTime(now);
-      setCurrentTime(now);
+      setCurrentTime(externalCurrentTime || now);
       setIsCompleted(false);
       setCompletionTime(null);
       setHintsUsed(0);

@@ -58,6 +58,7 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
       }, 1000);
       return () => clearInterval(timer);
     }
+    // No cleanup needed when completed, timer is already cleared
   }, [userAttempt?.is_completed]);
 
   // Auto-save every 10 seconds
@@ -421,6 +422,8 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
         onReplay={handleReplay}
         isDailyMode={true}
         readonly={userAttempt?.is_completed || false}
+        externalStartTime={startTime}
+        externalCurrentTime={currentTime}
       />
 
       {/* Additional Info */}
