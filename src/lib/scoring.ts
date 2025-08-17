@@ -56,7 +56,7 @@ export function calculatePerformancePercentage(factors: ScoringFactors): number 
   const idealTime = idealTimes[factors.gridSize];
 
   // Performance factors (each 0-100%)
-  const guessEfficiency = Math.min(100, (perfectGuesses / factors.totalGuesses) * 100);
+  const guessEfficiency = factors.totalGuesses > 0 ? Math.min(100, (perfectGuesses / factors.totalGuesses) * 100) : 0;
   const timeEfficiency = Math.min(100, (idealTime / factors.completionTime) * 100);
   const hintPenalty = factors.hintsUsed * 10; // 10% penalty per hint
   const wrongGuessPenalty = factors.wrongGuesses * 5; // 5% penalty per wrong guess
@@ -93,7 +93,7 @@ function calculatePerformanceGrade(factors: ScoringFactors): ScoreBreakdown['gra
   const idealTime = idealTimes[factors.gridSize];
 
   // Performance factors (each 0-100%)
-  const guessEfficiency = Math.min(100, (perfectGuesses / factors.totalGuesses) * 100);
+  const guessEfficiency = factors.totalGuesses > 0 ? Math.min(100, (perfectGuesses / factors.totalGuesses) * 100) : 0;
   const timeEfficiency = Math.min(100, (idealTime / factors.completionTime) * 100);
   const hintPenalty = factors.hintsUsed * 10; // 10% penalty per hint
   const wrongGuessPenalty = factors.wrongGuesses * 5; // 5% penalty per wrong guess

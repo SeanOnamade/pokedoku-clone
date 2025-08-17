@@ -242,7 +242,14 @@ export default function PuzzleGrid({
     // Reset game state when puzzle changes
     setSelectedCell(null);
     setShowPokemonSelector(false);
-    setGuessCount(0);
+    
+    // For daily mode with saved progress, calculate guess count from filled cells
+    if (isDailyMode && initialGrid && initialGrid.length > 0) {
+      const filledCells = initialGrid.flat().filter(cell => cell.pokemon !== null).length;
+      setGuessCount(filledCells);
+    } else {
+      setGuessCount(0);
+    }
     const now = externalStartTime || Date.now();
     setStartTime(now);
     setCurrentTime(externalCurrentTime || now);
@@ -271,6 +278,8 @@ export default function PuzzleGrid({
       setCurrentTime(externalCurrentTime);
     }
   }, [externalCurrentTime]);
+
+
 
   // Close Pokemon selector when switching to hint mode
   useEffect(() => {
@@ -416,7 +425,10 @@ export default function PuzzleGrid({
       );
       
       if (isComplete) {
-        const completionTimeMs = Date.now() - startTime;
+        // Use external timing if available (daily mode), otherwise use internal timing
+        const actualStartTime = externalStartTime || startTime;
+        const actualCurrentTime = externalCurrentTime || Date.now();
+        const completionTimeMs = actualCurrentTime - actualStartTime;
         const completionTimeSeconds = Math.floor(completionTimeMs / 1000);
         setCompletionTime(completionTimeMs);
         setIsCompleted(true);
@@ -1051,8 +1063,19 @@ export default function PuzzleGrid({
                       <div className="bg-slate-100 dark:bg-slate-700 p-3 rounded-lg">
                         <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Your Performance:</p>
                         <div className="grid grid-cols-2 gap-2 text-xs">
-                          <div>• <strong>Guess efficiency:</strong> {Math.round((Math.min(gridDimension * gridDimension, guessCount) / guessCount) * 100)}%</div>
-                          <div>• <strong>Time efficiency:</strong> {completionTime ? Math.round((idealTimes[effectiveGridSize] / (completionTime / 1000)) * 100) : 0}%</div>
+                          <div>• <strong>Guess efficiency:</strong> {guessCount > 0 ? Math.round((Math.min(gridDimension * gridDimension, guessCount) / guessCount) * 100) : 0}%</div>
+                          <div>• <strong>Time efficiency:</strong> {(() => {
+                            // Use completionTime if available, otherwise fall back to elapsedTime
+                            const currentElapsedTime = currentTime - startTime;
+                            const timeToUse = completionTime || currentElapsedTime;
+                            
+                            if (!timeToUse || timeToUse <= 0) return 0;
+                            
+                            const timeInSeconds = timeToUse / 1000;
+                            const idealTime = idealTimes[effectiveGridSize] || 30;
+                            const efficiency = Math.round(Math.min(100, (idealTime / timeInSeconds) * 100));
+                            return efficiency;
+                          })()}%</div>
                           <div>• <strong>Hints used:</strong> {hintsUsed} (-{hintsUsed * 10}%)</div>
                           <div>• <strong>Wrong guesses:</strong> {wrongGuesses} (-{wrongGuesses * 5}%)</div>
         </div>
@@ -1062,54 +1085,14 @@ export default function PuzzleGrid({
                       <div>
                         <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Grade Requirements:</p>
                         <div className="text-xs space-y-1">
-                          <div className="flex justify-between">
+                          <div>
                             <span><strong>S+:</strong> Perfect game + 90%+ performance</span>
-                            {(() => {
-                              const isPerfectGame = completionScoreBreakdown.perfectGameBonus > 0;
-                              const performance = completionTime ? Math.round(calculatePerformancePercentage({
-                                gridSize: effectiveGridSize,
-                                totalGuesses: guessCount,
-                                wrongGuesses,
-                                hintsUsed,
-                                completionTime: Math.floor(completionTime / 1000),
-                                isHardMode: settings.hardGuessingMode
-                              })) : 0;
-                              const hasRequiredPerformance = performance >= 90;
-                              
-                              if (isPerfectGame && hasRequiredPerformance) {
-                                return <span className="text-green-600">✅</span>;
-                              } else if (isPerfectGame && !hasRequiredPerformance) {
-                                return <span className="text-yellow-500" title={`Perfect game achieved! Need ${90 - performance}% more performance for S+`}>⚡</span>;
-                              } else {
-                                return <span className="text-orange-500">❌</span>;
-                              }
-                            })()}
                           </div>
-                          <div className="flex justify-between">
+                          <div>
                             <span><strong>S:</strong> 85%+ performance</span>
-                            {completionTime && Math.round(calculatePerformancePercentage({
-                              gridSize: effectiveGridSize,
-                              totalGuesses: guessCount,
-                              wrongGuesses,
-                              hintsUsed,
-                              completionTime: Math.floor(completionTime / 1000),
-                              isHardMode: settings.hardGuessingMode
-                            })) >= 85 ? 
-                            <span className="text-green-600">✅</span> : 
-                            <span className="text-gray-400">○</span>}
                           </div>
-                          <div className="flex justify-between">
+                          <div>
                             <span><strong>A+:</strong> 75%+ performance</span>
-                            {completionTime && Math.round(calculatePerformancePercentage({
-                              gridSize: effectiveGridSize,
-                              totalGuesses: guessCount,
-                              wrongGuesses,
-                              hintsUsed,
-                              completionTime: Math.floor(completionTime / 1000),
-                              isHardMode: settings.hardGuessingMode
-                            })) >= 75 ? 
-                            <span className="text-green-600">✅</span> : 
-                            <span className="text-gray-400">○</span>}
                           </div>
                         </div>
                       </div>
