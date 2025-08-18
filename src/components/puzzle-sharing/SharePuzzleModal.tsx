@@ -134,7 +134,7 @@ export default function SharePuzzleModal({ isOpen, onClose, puzzleData }: ShareP
                   <p><strong>Grid Size:</strong> {puzzleData.grid_size}</p>
                   <p><strong>Constraints:</strong> {Object.keys(puzzleData.constraints).length} constraint(s)</p>
                   {puzzleData.difficulty_score && (
-                    <p><strong>Difficulty:</strong> {Math.round(puzzleData.difficulty_score * 10) / 10}/10</p>
+                    <p><strong>Difficulty:</strong> {Math.round(puzzleData.difficulty_score * 100)}%</p>
                   )}
                 </div>
               </div>

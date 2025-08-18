@@ -151,7 +151,7 @@ export default function PlaySharedPuzzleModal({ isOpen, onClose, onPlayPuzzle }:
                   <div>
                     <span className="text-gray-500 dark:text-gray-400">Difficulty:</span>
                     <span className="ml-2 font-medium text-gray-900 dark:text-white">
-                      {Math.round(puzzle.difficulty_score * 10) / 10}/10
+                      {Math.round(puzzle.difficulty_score * 100)}%
                     </span>
                   </div>
                 )}
