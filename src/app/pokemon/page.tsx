@@ -10,7 +10,8 @@ import PokemonCardSkeleton from './components/PokemonCardSkeleton';
 import PokemonFilters from './components/PokemonFilters';
 import PokemonModal from './components/PokemonModal';
 import EmptyState from './components/EmptyState';
-import { Search, Grid3X3, List, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Grid3X3, List } from 'lucide-react';
+import { Pagination } from '@/components/ui/pagination';
 
 export interface PokemonFilters {
   search?: string;
@@ -343,6 +344,19 @@ export default function PokemonBrowserPage() {
           {/* Pokemon Grid/List */}
           {!loading && !error && filteredPokemon.length > 0 && (
             <>
+              {/* Top Pagination */}
+              <div className="mb-6">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                  showSummary={true}
+                  totalItems={filteredPokemon.length}
+                  itemsPerPage={ITEMS_PER_PAGE}
+                  itemName={`Pokémon${searchQuery ? ` matching "${searchQuery}"` : ''}`}
+                />
+              </div>
+
               <div className={
                 viewMode === 'grid'
                   ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"
@@ -358,62 +372,13 @@ export default function PokemonBrowserPage() {
                 ))}
               </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-center gap-2">
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                    Previous
-                  </button>
-                  
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pageNum;
-                      if (totalPages <= 5) {
-                        pageNum = i + 1;
-                      } else if (currentPage <= 3) {
-                        pageNum = i + 1;
-                      } else if (currentPage >= totalPages - 2) {
-                        pageNum = totalPages - 4 + i;
-                      } else {
-                        pageNum = currentPage - 2 + i;
-                      }
-
-                      return (
-                        <button
-                          key={pageNum}
-                          onClick={() => handlePageChange(pageNum)}
-                          className={`px-3 py-2 text-sm rounded-md transition-colors ${
-                            pageNum === currentPage 
-                              ? 'bg-blue-600 text-white' 
-                              : 'border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700'
-                          }`}
-                        >
-                          {pageNum}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="flex items-center gap-2 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors"
-                  >
-                    Next
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              {/* Results Summary */}
-              <div className="mt-6 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Showing {startIndex + 1}-{Math.min(endIndex, filteredPokemon.length)} of {filteredPokemon.length} Pokémon
-                {searchQuery && ` matching "${searchQuery}"`}
+              {/* Bottom Pagination */}
+              <div className="mt-8">
+                <Pagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
               </div>
             </>
           )}
