@@ -270,7 +270,14 @@ export function DailyPuzzleMode({ gridSize, onBack }: DailyPuzzleModeProps) {
           grade: scoreBreakdown.grade,
           hintsUsed: completionData.hintsUsed,
           wrongGuesses: completionData.wrongGuesses,
-          difficultyScore: dailyPuzzle.difficulty_score,
+          difficultyScore: (() => {
+            // Prefer calculated difficulty from completion data analysis
+            if (completionData.difficultyAnalysis) {
+              return completionData.difficultyAnalysis.averageCellDifficulty / 6;
+            }
+            // Fallback to stored difficulty score
+            return dailyPuzzle.difficulty_score;
+          })(),
           scoringFactors,
         });
       }

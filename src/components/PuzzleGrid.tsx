@@ -474,7 +474,14 @@ export default function PuzzleGrid({
             grade: scoreBreakdown.grade,
             hintsUsed,
             wrongGuesses,
-            difficultyScore: typeof currentPuzzle.difficulty === 'number' ? currentPuzzle.difficulty : 0.5,
+            difficultyScore: (() => {
+              // Prefer calculated difficulty from analysis
+              if (difficultyAnalysis) {
+                return difficultyAnalysis.averageCellDifficulty / 6;
+              }
+              // Fallback to puzzle difficulty or default
+              return typeof currentPuzzle.difficulty === 'number' ? currentPuzzle.difficulty : 0.5;
+            })(),
             scoringFactors,
           });
         }
@@ -1230,7 +1237,14 @@ export default function PuzzleGrid({
               rows: currentPuzzle.constraints.rows,
               columns: currentPuzzle.constraints.columns
             },
-            difficulty_score: currentPuzzle.difficulty === 'easy' ? 0.3 : currentPuzzle.difficulty === 'medium' ? 0.6 : 0.9
+            difficulty_score: (() => {
+              // Use calculated difficulty from analysis when available
+              if (difficultyAnalysis) {
+                return difficultyAnalysis.averageCellDifficulty / 6;
+              }
+              // Fallback to hardcoded values for legacy compatibility
+              return currentPuzzle.difficulty === 'easy' ? 0.3 : currentPuzzle.difficulty === 'medium' ? 0.6 : 0.9;
+            })()
           }}
         />
       )}

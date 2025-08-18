@@ -9,10 +9,12 @@
  */
 
 import { supabase } from './supabase';
-import { generateRandomPuzzle } from './puzzleGenerator';
+import { generateRandomPuzzle, puzzleGenerator } from './puzzleGenerator';
+import { DifficultyAnalyzer } from './difficultySystem';
 import { type Puzzle, type GridCell } from '@/types';
 
 // Helper function to convert difficulty level to numeric score
+// Updated to handle both legacy and new calculated difficulty scores
 function getDifficultyScore(difficulty: string | number): number {
   if (typeof difficulty === 'number') return difficulty;
   
@@ -22,6 +24,36 @@ function getDifficultyScore(difficulty: string | number): number {
     case 'hard': return 0.8;
     default: return 0.5;
   }
+}
+
+// Helper function to calculate actual difficulty score from puzzle analysis
+async function calculateActualDifficultyScore(
+  rowConstraints: string[],
+  colConstraints: string[]
+): Promise<number> {
+  try {
+    // Ensure puzzle generator is initialized
+    await puzzleGenerator.initialize();
+    const allPokemon = puzzleGenerator.getAllPokemon();
+    
+    if (allPokemon.length > 0) {
+      const difficultyAnalysis = await DifficultyAnalyzer.analyzePuzzleDifficulty(
+        rowConstraints,
+        colConstraints,
+        allPokemon
+      );
+      
+      // Convert to 0-1 scale like the UI: (averageCellDifficulty / 6)
+      const calculatedScore = difficultyAnalysis.averageCellDifficulty / 6;
+      console.log(`📊 Calculated actual difficulty: ${Math.round(calculatedScore * 100)}% (${difficultyAnalysis.averageCellDifficulty.toFixed(1)}/6)`);
+      return calculatedScore;
+    }
+  } catch (error) {
+    console.warn('Could not calculate actual difficulty, using fallback:', error);
+  }
+  
+  // Fallback to medium difficulty
+  return 0.5;
 }
 
 // Types for daily puzzle system
@@ -54,14 +86,11 @@ export interface DailyPuzzleAttempt {
   completed_at?: string;
 }
 
-export interface PuzzleGenerationStats {
-  date: string;
-  grid_size: '2x2' | '3x3' | '4x4';
-  generation_attempts: number;
-  generation_time_ms: number;
-  fallback_used: boolean;
-  difficulty_target?: 'easy' | 'medium' | 'hard';
-  difficulty_achieved: number;
+export interface DailyPuzzleStats {
+  totalCompleted: number;
+  currentStreak: number;
+  bestScore: number;
+  averageTime: number;
 }
 
 /**
@@ -118,7 +147,7 @@ export async function getUserDailyAttempt(gridSize: '2x2' | '3x3' | '4x4'): Prom
       });
 
       if (error) {
-        console.error('Error fetching user daily attempt:', error);
+        console.error('Error fetching user attempt:', error);
       } else if (data && data.length > 0) {
         return data[0] as DailyPuzzleAttempt;
       }
@@ -131,19 +160,18 @@ export async function getUserDailyAttempt(gridSize: '2x2' | '3x3' | '4x4'): Prom
     
     if (stored) {
       const attempt = JSON.parse(stored);
-      console.log('🔄 Loaded daily puzzle progress from local storage');
-      return attempt;
+      return attempt as DailyPuzzleAttempt;
     }
 
     return null;
   } catch (error) {
-    console.error('Failed to fetch user daily attempt:', error);
+    console.error('Failed to get user daily attempt:', error);
     return null;
   }
 }
 
 /**
- * Create or update user's attempt for a daily puzzle
+ * Save user's attempt/progress for today's puzzle
  */
 export async function saveUserAttempt(
   dailyPuzzleId: number,
@@ -166,30 +194,31 @@ export async function saveUserAttempt(
       score: score,
       hints_used: hintsUsed,
       started_at: new Date().toISOString(),
-      completed_at: isCompleted ? new Date().toISOString() : undefined,
+      completed_at: isCompleted ? new Date().toISOString() : undefined
     };
 
     if (user) {
       // Save to database for authenticated users
-      const dbAttemptData = {
-        user_id: user.id,
-        ...attemptData,
-        updated_at: new Date().toISOString()
-      };
-
       const { data, error } = await supabase
         .from('daily_puzzle_attempts')
-        .upsert(dbAttemptData, {
-          onConflict: 'user_id,daily_puzzle_id',
-          ignoreDuplicates: false
+        .upsert({
+          user_id: user.id,
+          daily_puzzle_id: dailyPuzzleId,
+          grid_state: gridState,
+          is_completed: isCompleted,
+          completion_time: completionTime,
+          score: score,
+          hints_used: hintsUsed,
+          started_at: attemptData.started_at,
+          completed_at: attemptData.completed_at
         })
         .select()
         .single();
 
       if (error) {
-        console.error('Error saving user attempt to database:', error);
+        console.error('Error saving user attempt:', error);
       } else {
-        console.log('✅ Saved daily puzzle progress to database');
+        console.log('💾 Saved daily puzzle progress to database');
         return data as DailyPuzzleAttempt;
       }
     }
@@ -204,6 +233,7 @@ export async function saveUserAttempt(
     return attemptData as DailyPuzzleAttempt;
   } catch (error) {
     console.error('Failed to save user attempt:', error);
+
     return null;
   }
 }
@@ -237,6 +267,18 @@ export async function generateDailyPuzzle(
     const puzzle = result;
     const generationTime = Date.now() - startTime;
 
+    // Calculate ACTUAL difficulty analysis for accurate scoring
+    let calculatedDifficultyScore = getDifficultyScore(puzzle.difficulty); // fallback
+    try {
+      const actualDifficultyScore = await calculateActualDifficultyScore(
+        puzzle.constraints.rows,
+        puzzle.constraints.columns
+      );
+      calculatedDifficultyScore = actualDifficultyScore;
+    } catch (error) {
+      console.warn('Could not calculate actual difficulty, using fallback:', error);
+    }
+
     // Prepare data for database
     const puzzleData: DailyPuzzle = {
       id: 0, // Will be set by database
@@ -246,7 +288,7 @@ export async function generateDailyPuzzle(
         rowConstraints: puzzle.constraints.rows,
         colConstraints: puzzle.constraints.columns
       },
-      difficulty_score: getDifficultyScore(puzzle.difficulty),
+      difficulty_score: calculatedDifficultyScore, // Use calculated value!
       difficulty_breakdown: { easy: 0, medium: 0, hard: 0 },
       puzzle_data: puzzle
     };
@@ -259,7 +301,7 @@ export async function generateDailyPuzzle(
         grid_size: gridSize,
         constraints_data: puzzleData.constraints_data,
         solutions: puzzle.solution || {},
-        difficulty_score: getDifficultyScore(puzzle.difficulty),
+        difficulty_score: calculatedDifficultyScore, // Use calculated value here too!
         difficulty_breakdown: { easy: 0, medium: 0, hard: 0 },
         puzzle_data: puzzle
       })
@@ -319,7 +361,7 @@ export async function generateAllDailyPuzzles(date: string): Promise<{
   puzzles: (DailyPuzzle | null)[];
   errors: string[];
 }> {
-  console.log(`🚀 Generating all daily puzzles for ${date}`);
+  
   
   const gridSizes: ('2x2' | '3x3' | '4x4')[] = ['2x2', '3x3', '4x4'];
   const difficulties: ('easy' | 'medium' | 'hard')[] = ['easy', 'medium', 'hard'];
@@ -376,12 +418,12 @@ export async function checkDailyPuzzlesExist(date: string): Promise<{
       return { '2x2': false, '3x3': false, '4x4': false };
     }
 
-    const existing = new Set(data?.map((p: any) => p.grid_size) || []);
+    const existingGridSizes = data.map((p: any) => p.grid_size);
     
     return {
-      '2x2': existing.has('2x2'),
-      '3x3': existing.has('3x3'),
-      '4x4': existing.has('4x4')
+      '2x2': existingGridSizes.includes('2x2'),
+      '3x3': existingGridSizes.includes('3x3'),
+      '4x4': existingGridSizes.includes('4x4')
     };
   } catch (error) {
     console.error('Failed to check daily puzzles:', error);
@@ -390,60 +432,14 @@ export async function checkDailyPuzzlesExist(date: string): Promise<{
 }
 
 /**
- * Calculate score based on difficulty, time, and hints used
- */
-export function calculateDailyPuzzleScore(
-  difficulty: number,
-  completionTime: number,
-  hintsUsed: number,
-  gridSize: '2x2' | '3x3' | '4x4'
-): number {
-  // Base score from difficulty (0-1000 points)
-  const baseScore = Math.round(difficulty * 1000);
-  
-  // Time bonus (faster = more points)
-  const gridSizeMultiplier = { '2x2': 1, '3x3': 1.5, '4x4': 2 };
-  const idealTime = 60 * gridSizeMultiplier[gridSize]; // Ideal time in seconds
-  const timeBonus = Math.max(0, Math.round((idealTime - completionTime) * 2));
-  
-  // Hint penalty
-  const hintPenalty = hintsUsed * 50;
-  
-  // Final score (minimum 100)
-  const finalScore = Math.max(100, baseScore + timeBonus - hintPenalty);
-  
-  return finalScore;
-}
-
-/**
  * Get user's daily puzzle statistics
  */
-export async function getUserDailyStats(): Promise<{
-  totalCompleted: number;
-  currentStreak: number;
-  bestScore: number;
-  averageTime: number;
-} | null> {
+export async function getUserDailyStats(): Promise<DailyPuzzleStats | null> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     
     if (!user) {
-      return null;
-    }
-
-    const { data, error } = await supabase
-      .from('daily_puzzle_attempts')
-      .select('is_completed, completion_time, score, completed_at')
-      .eq('user_id', user.id)
-      .eq('is_completed', true)
-      .order('completed_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching user daily stats:', error);
-      return null;
-    }
-
-    if (!data || data.length === 0) {
+      // For unauthenticated users, return basic stats from local storage
       return {
         totalCompleted: 0,
         currentStreak: 0,
@@ -452,40 +448,53 @@ export async function getUserDailyStats(): Promise<{
       };
     }
 
-    // Calculate stats
-    const totalCompleted = data.length;
-    const bestScore = Math.max(...data.map((d: any) => d.score || 0));
-    const averageTime = Math.round(
-      data.reduce((sum: number, d: any) => sum + (d.completion_time || 0), 0) / data.length
-    );
+    // Get stats from database
+    const { data, error } = await supabase.rpc('get_user_daily_stats', {
+      user_id: user.id
+    });
 
-    // Calculate current streak
-    let currentStreak = 0;
-    const today = new Date();
-    
-    for (const attempt of data) {
-      if (!attempt.completed_at) continue;
-      
-      const completedDate = new Date(attempt.completed_at);
-      const daysDiff = Math.floor(
-        (today.getTime() - completedDate.getTime()) / (1000 * 60 * 60 * 24)
-      );
-      
-      if (daysDiff === currentStreak) {
-        currentStreak++;
-      } else {
-        break;
-      }
+    if (error) {
+      console.error('Error fetching user stats:', error);
+      return null;
     }
 
-    return {
-      totalCompleted,
-      currentStreak,
-      bestScore,
-      averageTime
-    };
+    return data as DailyPuzzleStats;
   } catch (error) {
-    console.error('Failed to fetch user daily stats:', error);
+    console.error('Failed to get user daily stats:', error);
     return null;
   }
+}
+
+/**
+ * Calculate legacy daily puzzle score (for backward compatibility)
+ */
+export function calculateDailyPuzzleScore(
+  difficulty: number,
+  completionTime: number,
+  hintsUsed: number,
+  gridSize: '2x2' | '3x3' | '4x4'
+): number {
+  const gridDimension = parseInt(gridSize.charAt(0));
+  
+  // Base score increases with grid size
+  const baseScores = { '2x2': 500, '3x3': 1000, '4x4': 2000 };
+  const baseScore = baseScores[gridSize];
+  
+  // Difficulty multiplier (0.3 to 1.0)
+  const difficultyMultiplier = Math.max(0.3, Math.min(1.0, difficulty));
+  
+  // Time bonus - faster completion gets higher bonus
+  const idealTimes = { '2x2': 30, '3x3': 90, '4x4': 180 }; // seconds
+  const idealTime = idealTimes[gridSize];
+  const timeBonus = Math.max(0, (idealTime - completionTime) * 10);
+  
+  // Hint penalty
+  const hintPenalty = hintsUsed * 100;
+  
+  // Calculate final score
+  const finalScore = Math.max(50, Math.round(
+    (baseScore * difficultyMultiplier) + timeBonus - hintPenalty
+  ));
+  
+  return finalScore;
 }
