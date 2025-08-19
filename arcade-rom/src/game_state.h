@@ -5,6 +5,7 @@
 #include <string>
 #include <memory>
 #include "pokemon_data.h"
+#include "puzzle_engine.h"
 
 enum class GameMode {
     MAIN_MENU,
@@ -74,6 +75,9 @@ private:
     // Attract mode
     Uint32 attractModeTimer;
     bool attractModeActive;
+    
+    // Puzzle generator
+    PuzzleGenerator puzzleGenerator;
     
 public:
     GameState();

@@ -6,6 +6,7 @@
 #include <memory>
 
 #include "pokemon_data.h"
+#include "puzzle_engine.h"
 #include "graphics.h"
 #include "input.h"
 #include "audio.h"
