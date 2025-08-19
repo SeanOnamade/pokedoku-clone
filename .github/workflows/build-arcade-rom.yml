@@ -9,7 +9,7 @@ on:
   workflow_dispatch:  # Allow manual triggering
 
 jobs:
-  build-x64:
+  build-linux:
     runs-on: ubuntu-22.04  # Use stable LTS instead of latest
     
     steps:
@@ -87,21 +87,87 @@ jobs:
         cp README.md deploy/pokedoku-arcade/
         cp docs/CONTROLS.md deploy/pokedoku-arcade/ 2>/dev/null || true
         
-    - name: Upload deployment package
+    - name: Upload Linux deployment package
       uses: actions/upload-artifact@v4
       with:
-        name: pokedoku-arcade-x64
+        name: pokedoku-arcade-linux
         path: arcade-rom/deploy/
         retention-days: 30
         
-    - name: Create release package
+    - name: Create Linux release package
       working-directory: arcade-rom
       run: |
-        tar -czf pokedoku-arcade-batocera.tar.gz -C deploy .
+        tar -czf pokedoku-arcade-linux.tar.gz -C deploy .
         
-    - name: Upload release archive
+    - name: Upload Linux release archive
       uses: actions/upload-artifact@v4
       with:
-        name: pokedoku-arcade-release
-        path: arcade-rom/pokedoku-arcade-batocera.tar.gz
+        name: pokedoku-arcade-linux-release
+        path: arcade-rom/pokedoku-arcade-linux.tar.gz
         retention-days: 90
+
+  build-windows:
+    runs-on: windows-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up vcpkg
+      uses: lukka/run-vcpkg@v11
+      with:
+        vcpkgGitCommitId: 'a42af01b72c28a8e1d7b48107b33e4f286a55ef6'
+        
+    - name: Install SDL2 with vcpkg
+      run: |
+        vcpkg install sdl2 sdl2-image sdl2-mixer sdl2-ttf
+        
+    - name: Verify Pokemon data exists
+      working-directory: arcade-rom
+      run: |
+        if (!(Test-Path "data/pokemon_data.cpp")) {
+          Write-Error "Pokemon data not found! Please run extract-pokemon-data.js locally first."
+          exit 1
+        }
+        Write-Host "✅ Pokemon data found"
+        
+    - name: Build for Windows
+      working-directory: arcade-rom
+      run: |
+        mkdir build
+        cd build
+        cmake -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DCMAKE_BUILD_TYPE=Release ..
+        cmake --build . --config Release
+        
+    - name: Create Windows deployment package
+      working-directory: arcade-rom
+      run: |
+        mkdir deploy/pokedoku-arcade-windows
+        
+        # Copy Windows executable
+        if (Test-Path "build/Release/PokedokuArcade.exe") {
+          Copy-Item "build/Release/PokedokuArcade.exe" "deploy/pokedoku-arcade-windows/"
+        } elseif (Test-Path "build/PokedokuArcade.exe") {
+          Copy-Item "build/PokedokuArcade.exe" "deploy/pokedoku-arcade-windows/"
+        }
+        
+        # Copy documentation
+        Copy-Item "README.md" "deploy/pokedoku-arcade-windows/"
+        if (Test-Path "docs/CONTROLS.md") {
+          Copy-Item "docs/CONTROLS.md" "deploy/pokedoku-arcade-windows/"
+        }
+        
+        # Create Windows launcher batch file
+        @'
+        @echo off
+        echo 🎮 Starting Pokédoku Arcade ROM...
+        PokedokuArcade.exe
+        pause
+        '@ | Out-File -FilePath "deploy/pokedoku-arcade-windows/launch.bat" -Encoding ASCII
+        
+    - name: Upload Windows deployment package
+      uses: actions/upload-artifact@v4
+      with:
+        name: pokedoku-arcade-windows
+        path: arcade-rom/deploy/pokedoku-arcade-windows/
+        retention-days: 30
