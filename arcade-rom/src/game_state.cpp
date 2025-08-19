@@ -8,8 +8,8 @@
 
 GameState::GameState() 
     : currentMode(GameMode::MAIN_MENU)
-    , difficulty(DIFFICULTY_MEDIUM)
-    , gridSize(GRID_3X3)
+    , difficulty(DifficultyLevel::DIFFICULTY_MEDIUM)
+    , gridSize(GridSize::GRID_3X3)
     , selectedRow(0)
     , selectedColumn(0)
     , score(0)
@@ -288,14 +288,14 @@ void GameState::handleCancel() {
 
 void GameState::cycleDifficulty() {
     switch (difficulty) {
-        case DIFFICULTY_EASY:
-            difficulty = DIFFICULTY_MEDIUM;
+        case DifficultyLevel::DIFFICULTY_EASY:
+            difficulty = DifficultyLevel::DIFFICULTY_MEDIUM;
             break;
-        case DIFFICULTY_MEDIUM:
-            difficulty = DIFFICULTY_HARD;
+        case DifficultyLevel::DIFFICULTY_MEDIUM:
+            difficulty = DifficultyLevel::DIFFICULTY_HARD;
             break;
-        case DIFFICULTY_HARD:
-            difficulty = DIFFICULTY_EASY;
+        case DifficultyLevel::DIFFICULTY_HARD:
+            difficulty = DifficultyLevel::DIFFICULTY_EASY;
             break;
     }
     std::cout << "🎯 Difficulty changed to: " << difficultyToString(difficulty) << std::endl;
@@ -303,14 +303,14 @@ void GameState::cycleDifficulty() {
 
 void GameState::cycleGridSize() {
     switch (gridSize) {
-        case GRID_2X2:
-            gridSize = GRID_3X3;
+        case GridSize::GRID_2X2:
+            gridSize = GridSize::GRID_3X3;
             break;
-        case GRID_3X3:
-            gridSize = GRID_4X4;
+        case GridSize::GRID_3X3:
+            gridSize = GridSize::GRID_4X4;
             break;
-        case GRID_4X4:
-            gridSize = GRID_2X2;
+        case GridSize::GRID_4X4:
+            gridSize = GridSize::GRID_2X2;
             break;
     }
     

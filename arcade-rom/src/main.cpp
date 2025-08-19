@@ -256,6 +256,8 @@ private:
 };
 
 int main(int argc, char* argv[]) {
+    (void)argc; // Suppress unused parameter warning
+    (void)argv; // Suppress unused parameter warning
     std::cout << "🕹️  POKÉDOKU ARCADE ROM v1.0.0" << std::endl;
     std::cout << "=================================" << std::endl;
     

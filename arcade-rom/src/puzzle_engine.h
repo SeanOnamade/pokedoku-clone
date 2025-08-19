@@ -9,13 +9,13 @@
 struct Pokemon;
 
 // Enums for puzzle generation
-enum GridSize {
+enum class GridSize {
     GRID_2X2 = 2,
     GRID_3X3 = 3,
     GRID_4X4 = 4
 };
 
-enum DifficultyLevel {
+enum class DifficultyLevel {
     DIFFICULTY_EASY = 0,
     DIFFICULTY_MEDIUM,
     DIFFICULTY_HARD

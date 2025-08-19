@@ -237,7 +237,7 @@ PuzzleConstraints PuzzleGenerator::generateConstraintsForDifficulty(int dimensio
     std::vector<std::string> availableConstraints;
     
     switch (difficulty) {
-        case DIFFICULTY_EASY:
+        case DifficultyLevel::DIFFICULTY_EASY:
             // Easy: Only types and evolution stages
             availableConstraints.insert(availableConstraints.end(), 
                 typeConstraints.begin(), typeConstraints.end());
@@ -245,7 +245,7 @@ PuzzleConstraints PuzzleGenerator::generateConstraintsForDifficulty(int dimensio
                 evolutionConstraints.begin(), evolutionConstraints.end());
             break;
             
-        case DIFFICULTY_MEDIUM:
+        case DifficultyLevel::DIFFICULTY_MEDIUM:
             // Medium: Types, evolution stages, regions, generations, basic specials
             availableConstraints.insert(availableConstraints.end(),
                 typeConstraints.begin(), typeConstraints.end());
@@ -259,7 +259,7 @@ PuzzleConstraints PuzzleGenerator::generateConstraintsForDifficulty(int dimensio
             availableConstraints.push_back("Mythical");
             break;
             
-        case DIFFICULTY_HARD:
+        case DifficultyLevel::DIFFICULTY_HARD:
             // Hard: Everything
             availableConstraints.insert(availableConstraints.end(),
                 typeConstraints.begin(), typeConstraints.end());
@@ -337,15 +337,15 @@ GeneratedPuzzle PuzzleGenerator::getFallbackPuzzle(GridSize gridSize, Difficulty
     
     // Known good constraint combinations
     switch (gridSize) {
-        case GRID_2X2:
+        case GridSize::GRID_2X2:
             puzzle.constraints.rows = {"Fire", "Water"};
             puzzle.constraints.columns = {"Gen 1", "Gen 2"};
             break;
-        case GRID_3X3:
+        case GridSize::GRID_3X3:
             puzzle.constraints.rows = {"Fire", "Water", "Grass"};
             puzzle.constraints.columns = {"Gen 1", "Gen 2", "Gen 3"};
             break;
-        case GRID_4X4:
+        case GridSize::GRID_4X4:
             puzzle.constraints.rows = {"Fire", "Water", "Grass", "Electric"};
             puzzle.constraints.columns = {"Gen 1", "Gen 2", "Gen 3", "Gen 4"};
             break;
@@ -373,18 +373,18 @@ std::vector<const Pokemon*> PuzzleGenerator::findValidPokemon(const Constraint& 
 // Utility functions
 const char* difficultyToString(DifficultyLevel difficulty) {
     switch (difficulty) {
-        case DIFFICULTY_EASY: return "Easy";
-        case DIFFICULTY_MEDIUM: return "Medium";
-        case DIFFICULTY_HARD: return "Hard";
+        case DifficultyLevel::DIFFICULTY_EASY: return "Easy";
+        case DifficultyLevel::DIFFICULTY_MEDIUM: return "Medium";
+        case DifficultyLevel::DIFFICULTY_HARD: return "Hard";
         default: return "Unknown";
     }
 }
 
 const char* gridSizeToString(GridSize gridSize) {
     switch (gridSize) {
-        case GRID_2X2: return "2x2";
-        case GRID_3X3: return "3x3";
-        case GRID_4X4: return "4x4";
+        case GridSize::GRID_2X2: return "2x2";
+        case GridSize::GRID_3X3: return "3x3";
+        case GridSize::GRID_4X4: return "4x4";
         default: return "Unknown";
     }
 }
@@ -393,17 +393,17 @@ DifficultyLevel stringToDifficulty(const char* difficultyStr) {
     std::string str = difficultyStr;
     std::transform(str.begin(), str.end(), str.begin(), ::tolower);
     
-    if (str == "easy") return DIFFICULTY_EASY;
-    if (str == "hard") return DIFFICULTY_HARD;
-    return DIFFICULTY_MEDIUM; // Default
+    if (str == "easy") return DifficultyLevel::DIFFICULTY_EASY;
+    if (str == "hard") return DifficultyLevel::DIFFICULTY_HARD;
+    return DifficultyLevel::DIFFICULTY_MEDIUM; // Default
 }
 
 GridSize stringToGridSize(const char* gridSizeStr) {
     std::string str = gridSizeStr;
     
-    if (str == "2x2") return GRID_2X2;
-    if (str == "4x4") return GRID_4X4;
-    return GRID_3X3; // Default
+    if (str == "2x2") return GridSize::GRID_2X2;
+    if (str == "4x4") return GridSize::GRID_4X4;
+    return GridSize::GRID_3X3; // Default
 }
 
 bool hasConflictingConstraints(const std::vector<std::string>& rows, 
