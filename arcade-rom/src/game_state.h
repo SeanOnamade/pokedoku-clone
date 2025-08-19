@@ -10,15 +10,7 @@
 // Forward declaration to avoid circular dependency
 class PuzzleGenerator;
 
-enum class GameMode {
-    MAIN_MENU,
-    PUZZLE_GAME,
-    POKEDEX,
-    ATTRACT_MODE,
-    GAME_OVER
-};
-
-// Enums moved to common.h to avoid duplicates
+// All enums moved to common.h to avoid duplicates
 
 struct PuzzleCell {
     int pokemonId = -1;  // -1 means empty
