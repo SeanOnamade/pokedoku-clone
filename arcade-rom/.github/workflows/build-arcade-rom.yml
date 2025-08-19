@@ -1,0 +1,129 @@
+name: Build Pokédoku Arcade ROM
+
+on:
+  push:
+    branches: [ arcade-rom-development ]
+    paths: [ 'arcade-rom/**' ]
+  pull_request:
+    branches: [ arcade-rom-development ]
+    paths: [ 'arcade-rom/**' ]
+  workflow_dispatch:  # Allow manual triggering
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        
+    - name: Install main project dependencies
+      run: npm install
+      
+    - name: Install build dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y build-essential cmake
+        sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+        sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        
+    - name: Extract Pokemon data
+      working-directory: arcade-rom
+      env:
+        NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      run: |
+        node scripts/extract-pokemon-data.js
+        
+    - name: Create ARM64 toolchain file
+      working-directory: arcade-rom
+      run: |
+        mkdir -p cmake
+        cat > cmake/arm64-toolchain.cmake << 'EOF'
+        set(CMAKE_SYSTEM_NAME Linux)
+        set(CMAKE_SYSTEM_PROCESSOR aarch64)
+        
+        set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+        set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
+        
+        set(CMAKE_FIND_ROOT_PATH /usr/aarch64-linux-gnu)
+        set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+        set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+        set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+        EOF
+        
+    - name: Build for ARM64 (Raspberry Pi 5)
+      working-directory: arcade-rom
+      run: |
+        mkdir -p build-arm64
+        cd build-arm64
+        cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/arm64-toolchain.cmake \
+              -DCMAKE_BUILD_TYPE=Release \
+              ..
+        make -j$(nproc)
+        
+    - name: Create deployment package
+      working-directory: arcade-rom
+      run: |
+        mkdir -p deploy/pokedoku-arcade
+        
+        # Copy ARM64 executable
+        cp build-arm64/PokedokuArcade deploy/pokedoku-arcade/
+        
+        # Copy assets if they exist
+        if [ -d "assets" ]; then
+          cp -r assets deploy/pokedoku-arcade/
+        fi
+        
+        # Create launcher script
+        cat > deploy/pokedoku-arcade/pokedoku-arcade.sh << 'EOF'
+        #!/bin/bash
+        cd "$(dirname "$0")"
+        ./PokedokuArcade "$@"
+        EOF
+        chmod +x deploy/pokedoku-arcade/pokedoku-arcade.sh
+        
+        # Create .port file for Batocera
+        cat > deploy/pokedoku-arcade.port << 'EOF'
+        #!/bin/bash
+        
+        # Pokédoku Arcade Port Configuration
+        export PORT_NAME="Pokédoku Arcade"
+        export PORT_DESCRIPTION="Pokemon puzzle game for arcade"
+        export PORT_AUTHOR="Pokédoku Team"
+        export PORT_VERSION="1.0.0"
+        export PORT_CATEGORY="Puzzle"
+        
+        # Launch command
+        cd "/userdata/roms/ports/pokedoku-arcade"
+        exec ./pokedoku-arcade.sh "$@"
+        EOF
+        chmod +x deploy/pokedoku-arcade.port
+        
+        # Copy documentation
+        cp README.md deploy/pokedoku-arcade/
+        cp docs/CONTROLS.md deploy/pokedoku-arcade/ 2>/dev/null || true
+        
+    - name: Upload deployment package
+      uses: actions/upload-artifact@v4
+      with:
+        name: pokedoku-arcade-arm64
+        path: arcade-rom/deploy/
+        retention-days: 30
+        
+    - name: Create release package
+      working-directory: arcade-rom
+      run: |
+        tar -czf pokedoku-arcade-batocera.tar.gz -C deploy .
+        
+    - name: Upload release archive
+      uses: actions/upload-artifact@v4
+      with:
+        name: pokedoku-arcade-release
+        path: arcade-rom/pokedoku-arcade-batocera.tar.gz
+        retention-days: 90
