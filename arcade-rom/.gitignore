@@ -6,10 +6,10 @@ build/
 *.rom
 *.bin
 
-# Generated data files
-data/pokemon.json
-data/pokemon.h
-data/pokemon.cpp
+# Generated data files (keep the C++ files for ROM build)
+# data/pokemon.json      # Keep for debugging
+# data/pokemon_data.h     # Keep for build
+# data/pokemon_data.cpp   # Keep for build
 
 # Asset conversions
 assets/sprites/*.png

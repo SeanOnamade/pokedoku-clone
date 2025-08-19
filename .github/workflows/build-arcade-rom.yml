@@ -22,9 +22,6 @@ jobs:
       with:
         node-version: '18'
         
-    - name: Install main project dependencies
-      run: npm install
-      
     - name: Install build dependencies
       run: |
         sudo apt update
@@ -32,13 +29,14 @@ jobs:
         sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
         sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
         
-    - name: Extract Pokemon data
+    - name: Verify Pokemon data exists
       working-directory: arcade-rom
-      env:
-        NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       run: |
-        node scripts/extract-pokemon-data.js
+        if [ ! -f "data/pokemon_data.cpp" ]; then
+          echo "❌ Pokemon data not found! Please run extract-pokemon-data.js locally first."
+          exit 1
+        fi
+        echo "✅ Pokemon data found: $(grep 'POKEMON_COUNT = ' data/pokemon_data.cpp)"
         
     - name: Create ARM64 toolchain file
       working-directory: arcade-rom
