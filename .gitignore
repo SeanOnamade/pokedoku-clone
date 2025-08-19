@@ -44,3 +44,13 @@ Thumbs.db
 # Supabase
 .supabase/
 .vercel
+
+# Arcade ROM development
+arcade-rom/build/
+arcade-rom/build-*/
+arcade-rom/data/pokemon.json
+arcade-rom/data/pokemon_data.h
+arcade-rom/data/pokemon_data.cpp
+arcade-rom/deploy/
+arcade-rom/*.rom
+arcade-rom/*.bin

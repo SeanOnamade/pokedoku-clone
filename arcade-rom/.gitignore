@@ -1,0 +1,43 @@
+# Build artifacts
+build/
+*.o
+*.obj
+*.exe
+*.rom
+*.bin
+
+# Generated data files
+data/pokemon.json
+data/pokemon.h
+data/pokemon.cpp
+
+# Asset conversions
+assets/sprites/*.png
+assets/sprites/*.bmp
+assets/sounds/*.wav
+assets/sounds/*.ogg
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+
+# Cross-compilation
+*.cross
+arm64/
