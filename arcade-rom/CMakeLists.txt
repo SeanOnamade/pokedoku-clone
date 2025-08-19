@@ -27,7 +27,7 @@ include_directories(${SDL2_INCLUDE_DIRS})
 include_directories(${CMAKE_SOURCE_DIR}/src)
 include_directories(${CMAKE_SOURCE_DIR}/data)
 
-# Source files
+# Source files (only include files that actually exist)
 set(SOURCES
     src/main.cpp
     src/puzzle_engine.cpp
@@ -35,8 +35,6 @@ set(SOURCES
     src/input.cpp
     src/audio.cpp
     src/game_state.cpp
-    src/pokemon_selector.cpp
-    src/ui_renderer.cpp
     data/pokemon_data.cpp
 )
 
@@ -80,5 +78,4 @@ add_custom_target(clean-data
     COMMENT "Cleaning generated data files"
 )
 
-# Make extract-data run before building
-add_dependencies(${PROJECT_NAME} extract-data)
+# Note: extract-data dependency removed since we commit the generated data files
