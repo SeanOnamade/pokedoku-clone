@@ -26,8 +26,15 @@ jobs:
       run: |
         sudo apt update
         sudo apt install -y build-essential cmake
+        # Install native SDL2 libraries first
         sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+        # Install ARM64 cross-compilation tools
         sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        # Add ARM64 architecture for cross-compilation
+        sudo dpkg --add-architecture arm64
+        sudo apt update
+        # Install ARM64 SDL2 libraries for cross-compilation
+        sudo apt install -y libsdl2-dev:arm64 libsdl2-image-dev:arm64 libsdl2-mixer-dev:arm64 libsdl2-ttf-dev:arm64
         
     - name: Verify Pokemon data exists
       working-directory: arcade-rom
@@ -49,10 +56,18 @@ jobs:
         set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
         set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
         
+        # Set sysroot and find paths for cross-compilation
+        set(CMAKE_SYSROOT /usr/aarch64-linux-gnu)
         set(CMAKE_FIND_ROOT_PATH /usr/aarch64-linux-gnu)
         set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
         set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
         set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+        set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
+        
+        # Set PKG_CONFIG for cross-compilation
+        set(ENV{PKG_CONFIG_PATH} "/usr/lib/aarch64-linux-gnu/pkgconfig")
+        set(ENV{PKG_CONFIG_LIBDIR} "/usr/lib/aarch64-linux-gnu/pkgconfig")
+        set(ENV{PKG_CONFIG_SYSROOT_DIR} "/usr/aarch64-linux-gnu")
         EOF
         
     - name: Build for ARM64 (Raspberry Pi 5)
