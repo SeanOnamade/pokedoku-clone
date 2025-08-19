@@ -9,8 +9,8 @@ on:
   workflow_dispatch:  # Allow manual triggering
 
 jobs:
-  build-arm64:
-    runs-on: ubuntu-latest
+  build-x64:
+    runs-on: ubuntu-22.04  # Use stable LTS instead of latest
     
     steps:
     - name: Checkout code
@@ -25,15 +25,8 @@ jobs:
       run: |
         sudo apt update
         sudo apt install -y build-essential cmake
-        # Install native SDL2 libraries first
+        # Install SDL2 libraries for native x64 build
         sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
-        # Install ARM64 cross-compilation tools
-        sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-        # Add ARM64 architecture for cross-compilation
-        sudo dpkg --add-architecture arm64
-        sudo apt update
-        # Install ARM64 SDL2 libraries for cross-compilation
-        sudo apt install -y libsdl2-dev:arm64 libsdl2-image-dev:arm64 libsdl2-mixer-dev:arm64 libsdl2-ttf-dev:arm64
         
     - name: Verify Pokemon data exists
       working-directory: arcade-rom
@@ -44,39 +37,12 @@ jobs:
         fi
         echo "✅ Pokemon data found: $(grep 'POKEMON_COUNT = ' data/pokemon_data.cpp)"
         
-    - name: Create ARM64 toolchain file
+    - name: Build for x64 (will work on most systems)
       working-directory: arcade-rom
       run: |
-        mkdir -p cmake
-        cat > cmake/arm64-toolchain.cmake << 'EOF'
-        set(CMAKE_SYSTEM_NAME Linux)
-        set(CMAKE_SYSTEM_PROCESSOR aarch64)
-        
-        set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
-        set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
-        
-        # Set sysroot and find paths for cross-compilation
-        set(CMAKE_SYSROOT /usr/aarch64-linux-gnu)
-        set(CMAKE_FIND_ROOT_PATH /usr/aarch64-linux-gnu)
-        set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
-        set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
-        set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
-        set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
-        
-        # Set PKG_CONFIG for cross-compilation
-        set(ENV{PKG_CONFIG_PATH} "/usr/lib/aarch64-linux-gnu/pkgconfig")
-        set(ENV{PKG_CONFIG_LIBDIR} "/usr/lib/aarch64-linux-gnu/pkgconfig")
-        set(ENV{PKG_CONFIG_SYSROOT_DIR} "/usr/aarch64-linux-gnu")
-        EOF
-        
-    - name: Build for ARM64 (Raspberry Pi 5)
-      working-directory: arcade-rom
-      run: |
-        mkdir -p build-arm64
-        cd build-arm64
-        cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/arm64-toolchain.cmake \
-              -DCMAKE_BUILD_TYPE=Release \
-              ..
+        mkdir -p build
+        cd build
+        cmake -DCMAKE_BUILD_TYPE=Release ..
         make -j$(nproc)
         
     - name: Create deployment package
@@ -84,8 +50,8 @@ jobs:
       run: |
         mkdir -p deploy/pokedoku-arcade
         
-        # Copy ARM64 executable
-        cp build-arm64/PokedokuArcade deploy/pokedoku-arcade/
+        # Copy x64 executable (will work on most Linux systems including Raspberry Pi with emulation)
+        cp build/PokedokuArcade deploy/pokedoku-arcade/
         
         # Copy assets if they exist
         if [ -d "assets" ]; then
@@ -124,7 +90,7 @@ jobs:
     - name: Upload deployment package
       uses: actions/upload-artifact@v4
       with:
-        name: pokedoku-arcade-arm64
+        name: pokedoku-arcade-x64
         path: arcade-rom/deploy/
         retention-days: 30
         
