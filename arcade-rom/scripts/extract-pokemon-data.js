@@ -36,20 +36,65 @@ async function extractPokemonData() {
   console.log('🔍 Connecting to Supabase...');
   
   try {
-    const { data: pokemon, error } = await supabase
+    // Get count first to see how many Pokemon we should expect
+    const { count, error: countError } = await supabase
       .from('pokemon')
-      .select('*')
-      .order('id');
-
-    if (error) {
-      throw new Error(`Supabase error: ${error.message}`);
+      .select('*', { count: 'exact', head: true });
+    
+    if (countError) {
+      console.warn('⚠️ Could not get Pokemon count:', countError.message);
+    } else {
+      console.log(`📊 Database contains ${count} Pokemon total`);
     }
+
+    // Get ALL Pokemon using pagination approach
+    let allPokemon = [];
+    let start = 0;
+    const batchSize = 1000;
+    let hasMore = true;
+    
+    while (hasMore) {
+      const { data: batch, error: batchError } = await supabase
+        .from('pokemon')
+        .select('*')
+        .order('id')
+        .range(start, start + batchSize - 1);
+      
+      if (batchError) {
+        throw new Error(`Batch fetch error: ${batchError.message}`);
+      }
+      
+      if (batch && batch.length > 0) {
+        allPokemon = allPokemon.concat(batch);
+        console.log(`📦 Fetched batch: ${batch.length} Pokemon (total: ${allPokemon.length})`);
+        
+        // If we got less than batchSize, we're done
+        if (batch.length < batchSize) {
+          hasMore = false;
+        } else {
+          start += batchSize;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+    
+    const pokemon = allPokemon;
 
     if (!pokemon || pokemon.length === 0) {
       throw new Error('No Pokemon data found in database');
     }
 
     console.log(`✅ Successfully extracted ${pokemon.length} Pokemon`);
+    
+    // Check if we got all Pokemon
+    if (count && pokemon.length < count) {
+      console.warn(`⚠️ Only got ${pokemon.length} out of ${count} Pokemon - may need pagination`);
+      console.warn('   This is likely due to Supabase default limits');
+    } else if (count && pokemon.length >= count) {
+      console.log(`✅ Got all ${pokemon.length} Pokemon from database!`);
+    }
+    
     return pokemon;
   } catch (error) {
     console.error('❌ Failed to extract Pokemon data:', error.message);

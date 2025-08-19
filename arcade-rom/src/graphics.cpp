@@ -14,6 +14,9 @@ Graphics::~Graphics() {
 bool Graphics::initialize() {
     std::cout << "🎨 Initializing Graphics system..." << std::endl;
     
+    // Initialize arcade effects
+    arcadeEffects = std::make_unique<ArcadeEffects>(renderer);
+    
     // Load fonts - using default font for now (could load custom arcade fonts later)
     titleFont = TTF_OpenFont("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf", 32);
     gameFont = TTF_OpenFont("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf", 24);
@@ -45,6 +48,9 @@ void Graphics::cleanup() {
 }
 
 void Graphics::renderGame(const GameState& gameState) {
+    // Update arcade effects
+    arcadeEffects->update(SDL_GetTicks());
+    
     switch (gameState.getMode()) {
         case GameMode::MAIN_MENU:
             renderMainMenu(gameState);
@@ -62,6 +68,10 @@ void Graphics::renderGame(const GameState& gameState) {
             renderMainMenu(gameState);
             break;
     }
+    
+    // Apply CRT effects after all rendering
+    arcadeEffects->applyScanlines(SCREEN_WIDTH, SCREEN_HEIGHT);
+    arcadeEffects->applyScreenFlicker();
 }
 
 void Graphics::renderMainMenu(const GameState& gameState) {
@@ -186,20 +196,20 @@ void Graphics::renderPokedex(const GameState& gameState) {
 }
 
 void Graphics::renderAttractMode(const GameState& gameState) {
-    // Clear screen with animated colors
-    static Uint32 colorTimer = 0;
-    colorTimer += 16; // Assume 60 FPS
-    
-    int r = 20 + (int)(10 * sin(colorTimer * 0.01));
-    int g = 20 + (int)(10 * sin(colorTimer * 0.013));
-    int b = 30 + (int)(10 * sin(colorTimer * 0.017));
-    
-    SDL_SetRenderDrawColor(renderer, r, g, b, 255);
+    // Clear screen with dark background
+    SDL_SetRenderDrawColor(renderer, 10, 10, 20, 255);
     SDL_RenderClear(renderer);
     
-    // Animated title
-    renderTextCentered("POKÉDOKU ARCADE", 100, titleFont, white);
-    renderTextCentered("~ DEMO MODE ~", 150, gameFont, yellow);
+    // Render animated background
+    arcadeEffects->renderAttractBackground(SCREEN_WIDTH, SCREEN_HEIGHT);
+    
+    // Animated title with rainbow effect
+    SDL_Color rainbowColor = arcadeEffects->getRainbowColor();
+    renderTextCentered("POKÉDOKU ARCADE", 100, titleFont, rainbowColor);
+    
+    SDL_Color pulseColor = yellow;
+    pulseColor.a = arcadeEffects->getPulseAlpha();
+    renderTextCentered("~ DEMO MODE ~", 150, gameFont, pulseColor);
     
     // Demo gameplay area
     renderTextCentered("Automated Puzzle Solving Demo", 200, gameFont, gray);

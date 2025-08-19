@@ -5,6 +5,7 @@
 #include <SDL2/SDL_ttf.h>
 #include <string>
 #include <memory>
+#include "arcade_effects.h"
 
 class GameState;
 
@@ -23,6 +24,9 @@ private:
     SDL_Color blue = {0, 0, 255, 255};
     SDL_Color yellow = {255, 255, 0, 255};
     SDL_Color gray = {128, 128, 128, 255};
+    
+    // Arcade effects system
+    std::unique_ptr<ArcadeEffects> arcadeEffects;
     
 public:
     Graphics(SDL_Renderer* renderer);
