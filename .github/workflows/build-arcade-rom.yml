@@ -3,10 +3,9 @@ name: Build Pokédoku Arcade ROM
 on:
   push:
     branches: [ arcade-rom-development ]
-    paths: [ 'arcade-rom/**' ]
+    # Removed paths filter to ensure workflow always triggers
   pull_request:
     branches: [ arcade-rom-development ]
-    paths: [ 'arcade-rom/**' ]
   workflow_dispatch:  # Allow manual triggering
 
 jobs:
