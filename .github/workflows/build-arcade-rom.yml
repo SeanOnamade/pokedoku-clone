@@ -25,8 +25,17 @@ jobs:
       run: |
         sudo apt update
         sudo apt install -y build-essential cmake
-        # Install SDL2 libraries for native x64 build
+        # Install native SDL2 libraries
         sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
+        # Install ARM64 cross-compilation tools
+        sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        # Install ARM64 libraries using multiarch
+        sudo dpkg --add-architecture arm64
+        sudo sed -i 's/deb http/deb [arch=amd64] http/g' /etc/apt/sources.list
+        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy main restricted universe multiverse" | sudo tee -a /etc/apt/sources.list
+        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy-updates main restricted universe multiverse" | sudo tee -a /etc/apt/sources.list
+        sudo apt update || true  # May have some warnings, that's OK
+        sudo apt install -y libsdl2-dev:arm64 libsdl2-image-dev:arm64 libsdl2-mixer-dev:arm64 libsdl2-ttf-dev:arm64 || echo "ARM64 packages may not be available, will use native headers"
         
     - name: Verify Pokemon data exists
       working-directory: arcade-rom
@@ -37,7 +46,7 @@ jobs:
         fi
         echo "✅ Pokemon data found: $(grep 'POKEMON_COUNT = ' data/pokemon_data.cpp)"
         
-    - name: Create ARM64 toolchain for Raspberry Pi
+    - name: Create simple ARM64 toolchain
       working-directory: arcade-rom
       run: |
         mkdir -p cmake
@@ -48,10 +57,11 @@ jobs:
         set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
         set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
         
-        # Use native headers but cross-compile
+        # Simplified cross-compilation
         set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
         set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY NEVER)
         set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE NEVER)
+        set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE NEVER)
         EOF
         
     - name: Install ARM64 cross-compilation tools
@@ -127,68 +137,4 @@ jobs:
         path: arcade-rom/pokedoku-arcade-linux.tar.gz
         retention-days: 90
 
-  build-windows:
-    runs-on: windows-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-      
-    - name: Set up vcpkg
-      uses: lukka/run-vcpkg@v11
-      with:
-        vcpkgGitCommitId: 'a42af01b72c28a8e1d7b48107b33e4f286a55ef6'
-        
-    - name: Install SDL2 with vcpkg
-      run: |
-        vcpkg install sdl2 sdl2-image sdl2-mixer sdl2-ttf
-        
-    - name: Verify Pokemon data exists
-      working-directory: arcade-rom
-      run: |
-        if (!(Test-Path "data/pokemon_data.cpp")) {
-          Write-Error "Pokemon data not found! Please run extract-pokemon-data.js locally first."
-          exit 1
-        }
-        Write-Host "✅ Pokemon data found"
-        
-    - name: Build for Windows
-      working-directory: arcade-rom
-      run: |
-        mkdir build
-        cd build
-        cmake -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DCMAKE_BUILD_TYPE=Release ..
-        cmake --build . --config Release
-        
-    - name: Create Windows deployment package
-      working-directory: arcade-rom
-      run: |
-        mkdir deploy/pokedoku-arcade-windows
-        
-        # Copy Windows executable
-        if (Test-Path "build/Release/PokedokuArcade.exe") {
-          Copy-Item "build/Release/PokedokuArcade.exe" "deploy/pokedoku-arcade-windows/"
-        } elseif (Test-Path "build/PokedokuArcade.exe") {
-          Copy-Item "build/PokedokuArcade.exe" "deploy/pokedoku-arcade-windows/"
-        }
-        
-        # Copy documentation
-        Copy-Item "README.md" "deploy/pokedoku-arcade-windows/"
-        if (Test-Path "docs/CONTROLS.md") {
-          Copy-Item "docs/CONTROLS.md" "deploy/pokedoku-arcade-windows/"
-        }
-        
-        # Create Windows launcher batch file
-        @'
-        @echo off
-        echo 🎮 Starting Pokédoku Arcade ROM...
-        PokedokuArcade.exe
-        pause
-        '@ | Out-File -FilePath "deploy/pokedoku-arcade-windows/launch.bat" -Encoding ASCII
-        
-    - name: Upload Windows deployment package
-      uses: actions/upload-artifact@v4
-      with:
-        name: pokedoku-arcade-windows
-        path: arcade-rom/deploy/pokedoku-arcade-windows/
-        retention-days: 30
+# Windows build removed - focus on ARM64 for Raspberry Pi
