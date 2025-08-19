@@ -187,6 +187,8 @@ void Graphics::renderPuzzleGrid(const GameState& gameState) {
 }
 
 void Graphics::renderPokedex(const GameState& gameState) {
+    (void)gameState; // Suppress unused parameter warning
+    
     // Clear screen
     SDL_SetRenderDrawColor(renderer, 25, 15, 15, 255);
     SDL_RenderClear(renderer);
@@ -197,6 +199,8 @@ void Graphics::renderPokedex(const GameState& gameState) {
 }
 
 void Graphics::renderAttractMode(const GameState& gameState) {
+    (void)gameState; // Suppress unused parameter warning
+    
     // Clear screen with dark background
     SDL_SetRenderDrawColor(renderer, 10, 10, 20, 255);
     SDL_RenderClear(renderer);
@@ -227,6 +231,8 @@ void Graphics::renderAttractMode(const GameState& gameState) {
             int y = startY + row * (cellSize + 5);
             
             // Animate filling cells
+            // Use SDL timer for animation
+            Uint32 colorTimer = SDL_GetTicks();
             bool filled = ((colorTimer / 1000) % 9) > (row * 3 + col);
             renderCell(x, y, cellSize, filled ? "PKM" : "", false, filled);
         }

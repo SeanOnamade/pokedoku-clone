@@ -61,8 +61,8 @@ private:
     Uint32 attractModeTimer;
     bool attractModeActive;
     
-    // Puzzle generator
-    PuzzleGenerator puzzleGenerator;
+    // Puzzle generator (pointer to avoid incomplete type)
+    std::unique_ptr<PuzzleGenerator> puzzleGenerator;
     
 public:
     GameState();

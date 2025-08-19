@@ -35,7 +35,8 @@ bool GameState::initialize() {
     std::cout << "🎯 Initializing Game State..." << std::endl;
     
     // Initialize puzzle generator
-    if (!puzzleGenerator.initialize()) {
+    puzzleGenerator = std::make_unique<PuzzleGenerator>();
+    if (!puzzleGenerator->initialize()) {
         std::cout << "❌ Failed to initialize puzzle generator" << std::endl;
         return false;
     }
@@ -101,7 +102,7 @@ void GameState::generateNewPuzzle() {
     
     try {
         // Generate puzzle using the puzzle generator
-        GeneratedPuzzle puzzle = puzzleGenerator.generateRandomPuzzle(gridSize, difficulty);
+        GeneratedPuzzle puzzle = puzzleGenerator->generateRandomPuzzle(gridSize, difficulty);
         
         // Convert to our internal format
         rowConstraints.clear();
