@@ -1,5 +1,6 @@
 #include "puzzle_engine.h"
 #include "pokemon_data.h"
+#include "common.h"
 #include <algorithm>
 #include <random>
 #include <iostream>

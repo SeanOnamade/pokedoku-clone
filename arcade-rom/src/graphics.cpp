@@ -1,5 +1,6 @@
 #include "graphics.h"
 #include "game_state.h"
+#include "common.h"
 #include <iostream>
 #include <sstream>
 

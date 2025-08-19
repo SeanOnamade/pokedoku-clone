@@ -4,31 +4,10 @@
 #include <vector>
 #include <string>
 #include "pokemon_data.h"
+#include "common.h"
 
 // Forward declarations
 struct Pokemon;
-
-// Enums for puzzle generation
-enum class GridSize {
-    GRID_2X2 = 2,
-    GRID_3X3 = 3,
-    GRID_4X4 = 4
-};
-
-enum class DifficultyLevel {
-    DIFFICULTY_EASY = 0,
-    DIFFICULTY_MEDIUM,
-    DIFFICULTY_HARD
-};
-
-enum ConstraintType {
-    CONSTRAINT_TYPE = 0,
-    CONSTRAINT_REGION,
-    CONSTRAINT_GENERATION,
-    CONSTRAINT_EVOLUTION_STAGE,
-    CONSTRAINT_SPECIAL,
-    CONSTRAINT_MECHANICS
-};
 
 // Constraint structure for validation
 struct Constraint {
@@ -107,7 +86,7 @@ public:
     
     // Main puzzle generation
     GeneratedPuzzle generateRandomPuzzle(GridSize gridSize, 
-                                       DifficultyLevel difficulty = DIFFICULTY_MEDIUM);
+                                       DifficultyLevel difficulty = DifficultyLevel::DIFFICULTY_MEDIUM);
     
     // Utility functions
     std::vector<const Pokemon*> findValidPokemon(const Constraint& rowConstraint, 
@@ -125,10 +104,6 @@ public:
 bool hasConflictingConstraints(const std::vector<std::string>& rows, 
                               const std::vector<std::string>& columns);
 
-// Utility functions
-const char* difficultyToString(DifficultyLevel difficulty);
-const char* gridSizeToString(GridSize gridSize);
-DifficultyLevel stringToDifficulty(const char* difficultyStr);
-GridSize stringToGridSize(const char* gridSizeStr);
+// Utility functions moved to common.h
 
 #endif // PUZZLE_ENGINE_H

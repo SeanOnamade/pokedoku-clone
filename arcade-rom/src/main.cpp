@@ -5,6 +5,7 @@
 #include <iostream>
 #include <memory>
 
+#include "common.h"
 #include "pokemon_data.h"
 #include "puzzle_engine.h"
 #include "graphics.h"

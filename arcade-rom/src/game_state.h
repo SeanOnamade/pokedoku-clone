@@ -5,7 +5,10 @@
 #include <string>
 #include <memory>
 #include "pokemon_data.h"
-#include "puzzle_engine.h"
+#include "common.h"
+
+// Forward declaration to avoid circular dependency
+class PuzzleGenerator;
 
 enum class GameMode {
     MAIN_MENU,
@@ -15,17 +18,7 @@ enum class GameMode {
     GAME_OVER
 };
 
-enum class DifficultyLevel {
-    EASY,
-    MEDIUM,
-    HARD
-};
-
-enum class GridSize {
-    SIZE_2X2 = 2,
-    SIZE_3X3 = 3,
-    SIZE_4X4 = 4
-};
+// Enums moved to common.h to avoid duplicates
 
 struct PuzzleCell {
     int pokemonId = -1;  // -1 means empty
