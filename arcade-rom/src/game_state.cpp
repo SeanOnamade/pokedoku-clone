@@ -359,6 +359,8 @@ void GameState::selectPokemon(int pokemonId) {
 }
 
 void GameState::filterPokemon(const std::string& filter) {
+    (void)filter; // Suppress unused parameter warning
+    
     // Update available Pokemon based on filter
     // For now, this is a placeholder
     updateAvailablePokemon();
@@ -376,9 +378,7 @@ const Pokemon* GameState::getCurrentPokemon() const {
     return nullptr;
 }
 
-bool GameState::isAttractModeActive() const {
-    return attractModeActive;
-}
+// isAttractModeActive() is defined inline in the header
 
 void GameState::startAttractMode() {
     attractModeActive = true;

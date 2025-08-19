@@ -4,6 +4,8 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <cstdint>
+#include <SDL2/SDL.h>
 #include "pokemon_data.h"
 #include "common.h"
 
@@ -133,6 +135,7 @@ private:
     bool validateCell(int row, int col, int pokemonId);
     void calculateScore();
     void updateAttractMode();
+    void generateFallbackPuzzle();
     
     // Constraint validation helpers
     bool pokemonMatchesConstraint(const Pokemon* pokemon, const PuzzleConstraint& constraint);

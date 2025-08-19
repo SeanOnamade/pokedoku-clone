@@ -233,7 +233,7 @@ void Graphics::renderAttractMode(const GameState& gameState) {
             // Animate filling cells
             // Use SDL timer for animation
             Uint32 colorTimer = SDL_GetTicks();
-            bool filled = ((colorTimer / 1000) % 9) > (row * 3 + col);
+            bool filled = ((colorTimer / 1000) % 9) > static_cast<Uint32>(row * 3 + col);
             renderCell(x, y, cellSize, filled ? "PKM" : "", false, filled);
         }
     }

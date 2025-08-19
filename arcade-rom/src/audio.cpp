@@ -13,7 +13,8 @@ bool Audio::initialize() {
     
     // SDL_mixer is already initialized in main.cpp
     // Just verify it's working
-    int frequency = 0, channels = 0, chunksize = 0;
+    int frequency = 0, channels = 0;
+    int chunksize = 0; (void)chunksize; // Suppress unused warning
     Uint16 format = 0;
     
     if (Mix_QuerySpec(&frequency, &format, &channels) == 0) {
