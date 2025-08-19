@@ -9,34 +9,21 @@ on:
   workflow_dispatch:  # Allow manual triggering
 
 jobs:
-  build-linux:
-    runs-on: ubuntu-22.04  # Use stable LTS instead of latest
+  build-arm64:
+    runs-on: ubuntu-22.04
     
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
       
-    - name: Set up Node.js
-      uses: actions/setup-node@v4
+    - name: Set up QEMU for ARM64 emulation
+      uses: docker/setup-qemu-action@v3
       with:
-        node-version: '18'
+        platforms: arm64
         
-    - name: Install build dependencies
-      run: |
-        sudo apt update
-        sudo apt install -y build-essential cmake
-        # Install native SDL2 libraries
-        sudo apt install -y libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev libsdl2-ttf-dev
-        # Install ARM64 cross-compilation tools
-        sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-        # Install ARM64 libraries using multiarch
-        sudo dpkg --add-architecture arm64
-        sudo sed -i 's/deb http/deb [arch=amd64] http/g' /etc/apt/sources.list
-        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy main restricted universe multiverse" | sudo tee -a /etc/apt/sources.list
-        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports/ jammy-updates main restricted universe multiverse" | sudo tee -a /etc/apt/sources.list
-        sudo apt update || true  # May have some warnings, that's OK
-        sudo apt install -y libsdl2-dev:arm64 libsdl2-image-dev:arm64 libsdl2-mixer-dev:arm64 libsdl2-ttf-dev:arm64 || echo "ARM64 packages may not be available, will use native headers"
-        
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
     - name: Verify Pokemon data exists
       working-directory: arcade-rom
       run: |
@@ -46,35 +33,42 @@ jobs:
         fi
         echo "✅ Pokemon data found: $(grep 'POKEMON_COUNT = ' data/pokemon_data.cpp)"
         
-    - name: Create simple ARM64 toolchain
+    - name: Build ARM64 executable using Docker
       working-directory: arcade-rom
       run: |
-        mkdir -p cmake
-        cat > cmake/arm64-toolchain.cmake << 'EOF'
-        set(CMAKE_SYSTEM_NAME Linux)
-        set(CMAKE_SYSTEM_PROCESSOR aarch64)
+        # Create Dockerfile for ARM64 build
+        cat > Dockerfile.arm64 << 'EOF'
+        FROM --platform=linux/arm64 ubuntu:22.04
         
-        set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
-        set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
+        # Install build dependencies
+        RUN apt-get update && apt-get install -y \
+            build-essential \
+            cmake \
+            libsdl2-dev \
+            libsdl2-image-dev \
+            libsdl2-mixer-dev \
+            libsdl2-ttf-dev \
+            pkg-config \
+            && rm -rf /var/lib/apt/lists/*
         
-        # Simplified cross-compilation
-        set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
-        set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY NEVER)
-        set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE NEVER)
-        set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE NEVER)
+        WORKDIR /app
+        COPY . .
+        
+        # Build the game
+        RUN mkdir build && cd build && \
+            cmake -DCMAKE_BUILD_TYPE=Release .. && \
+            make -j$(nproc)
+        
+        # Copy executable to output
+        RUN mkdir -p /output && cp build/PokedokuArcade /output/
         EOF
         
-    - name: Install ARM64 cross-compilation tools
-      run: |
-        sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        # Build using Docker with ARM64 emulation
+        docker buildx build --platform linux/arm64 -f Dockerfile.arm64 -t pokedoku-arm64 .
         
-    - name: Build for ARM64 (Raspberry Pi 5)
-      working-directory: arcade-rom
-      run: |
+        # Extract the executable
         mkdir -p build-arm64
-        cd build-arm64
-        cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/arm64-toolchain.cmake -DCMAKE_BUILD_TYPE=Release ..
-        make -j$(nproc)
+        docker run --rm --platform linux/arm64 -v $(pwd)/build-arm64:/output pokedoku-arm64 cp /output/PokedokuArcade /output/
         
     - name: Create deployment package
       working-directory: arcade-rom
