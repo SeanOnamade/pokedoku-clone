@@ -37,12 +37,33 @@ jobs:
         fi
         echo "✅ Pokemon data found: $(grep 'POKEMON_COUNT = ' data/pokemon_data.cpp)"
         
-    - name: Build for x64 (will work on most systems)
+    - name: Create ARM64 toolchain for Raspberry Pi
       working-directory: arcade-rom
       run: |
-        mkdir -p build
-        cd build
-        cmake -DCMAKE_BUILD_TYPE=Release ..
+        mkdir -p cmake
+        cat > cmake/arm64-toolchain.cmake << 'EOF'
+        set(CMAKE_SYSTEM_NAME Linux)
+        set(CMAKE_SYSTEM_PROCESSOR aarch64)
+        
+        set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+        set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
+        
+        # Use native headers but cross-compile
+        set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+        set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY NEVER)
+        set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE NEVER)
+        EOF
+        
+    - name: Install ARM64 cross-compilation tools
+      run: |
+        sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+        
+    - name: Build for ARM64 (Raspberry Pi 5)
+      working-directory: arcade-rom
+      run: |
+        mkdir -p build-arm64
+        cd build-arm64
+        cmake -DCMAKE_TOOLCHAIN_FILE=../cmake/arm64-toolchain.cmake -DCMAKE_BUILD_TYPE=Release ..
         make -j$(nproc)
         
     - name: Create deployment package
@@ -50,8 +71,8 @@ jobs:
       run: |
         mkdir -p deploy/pokedoku-arcade
         
-        # Copy x64 executable (will work on most Linux systems including Raspberry Pi with emulation)
-        cp build/PokedokuArcade deploy/pokedoku-arcade/
+        # Copy ARM64 executable (native for Raspberry Pi 5)
+        cp build-arm64/PokedokuArcade deploy/pokedoku-arcade/
         
         # Copy assets if they exist
         if [ -d "assets" ]; then
