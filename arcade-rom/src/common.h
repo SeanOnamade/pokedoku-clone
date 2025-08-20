@@ -44,3 +44,4 @@ DifficultyLevel stringToDifficulty(const char* difficultyStr);
 GridSize stringToGridSize(const char* gridSizeStr);
 
 #endif // COMMON_H
+
