@@ -56,16 +56,19 @@ jobs:
           exit 1
         fi
         
-        # Verify it's a valid ARM64 executable
+        # Verify it's a valid ARM64 executable and set permissions
         ls -la PokedokuArcade
+        chmod +x PokedokuArcade
         echo "✅ Complete Pokédoku game compiled successfully!"
         echo "📊 Includes all 1,177 Pokemon with constraint validation"
         echo "🎮 Full puzzle mechanics implemented"
         echo "🔤 Pokemon name input and search functionality"
+        echo "🔧 Execute permissions set automatically"
         
-        # Copy to build directory
+        # Copy to build directory with permissions
         mkdir -p build-arm64
         cp PokedokuArcade build-arm64/
+        chmod +x build-arm64/PokedokuArcade
         
     - name: Create deployment package
       working-directory: arcade-rom

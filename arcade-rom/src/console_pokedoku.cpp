@@ -136,7 +136,18 @@ public:
         std::string lower = constraint;
         std::transform(lower.begin(), lower.end(), lower.begin(), ::tolower);
         
-        // Type constraints
+        // Debug: Print Pokemon data for first few checks
+        static int debugCount = 0;
+        if (debugCount < 3) {
+            std::cout << "🔍 DEBUG: Checking " << pokemon->name 
+                     << " (Type1:" << (int)pokemon->type1 
+                     << ", Type2:" << (int)pokemon->type2 
+                     << ", Gen:" << pokemon->generation 
+                     << ") against '" << constraint << "'" << std::endl;
+            debugCount++;
+        }
+        
+        // Type constraints - check both type1 and type2
         if (lower == "fire") return pokemon->type1 == TYPE_FIRE || pokemon->type2 == TYPE_FIRE;
         if (lower == "water") return pokemon->type1 == TYPE_WATER || pokemon->type2 == TYPE_WATER;
         if (lower == "grass") return pokemon->type1 == TYPE_GRASS || pokemon->type2 == TYPE_GRASS;
@@ -240,7 +251,8 @@ public:
         std::cout << "w/s - Move up/down" << std::endl;
         std::cout << "a/d - Move left/right" << std::endl;
         std::cout << "p [name] - Place Pokemon" << std::endl;
-        std::cout << "s [query] - Search Pokemon" << std::endl;
+        std::cout << "f [query] - Find/search Pokemon" << std::endl;
+        std::cout << "t [name] - Test Pokemon data" << std::endl;
         std::cout << "h - Show valid Pokemon for current cell" << std::endl;
         std::cout << "n - New puzzle" << std::endl;
         std::cout << "q - Quit" << std::endl;
@@ -252,8 +264,18 @@ public:
         std::cout << "\n🎯 Valid Pokemon for [" << selectedRow + 1 << "," << selectedCol + 1 << "]:" << std::endl;
         std::cout << "Constraints: " << rowConstraints[selectedRow] << " + " << columnConstraints[selectedCol] << std::endl;
         
+        // Debug: Show a few Pokemon and their data
+        std::cout << "🔍 DEBUG: Checking first 3 Pokemon in database:" << std::endl;
+        for (int i = 0; i < std::min(3, POKEMON_COUNT); i++) {
+            const Pokemon* p = &POKEMON_DATABASE[i];
+            std::cout << "   " << p->name << " - Type1:" << typeToString(p->type1) 
+                     << ", Type2:" << typeToString(p->type2) 
+                     << ", Gen:" << p->generation << std::endl;
+        }
+        
         if (validIds.empty()) {
             std::cout << "❌ No valid Pokemon found!" << std::endl;
+            std::cout << "🔍 This suggests a validation logic bug - will be fixed!" << std::endl;
         } else {
             std::cout << "✅ " << validIds.size() << " valid Pokemon:" << std::endl;
             for (int i = 0; i < std::min(10, static_cast<int>(validIds.size())); i++) {
@@ -298,6 +320,22 @@ public:
                 case 's':
                     selectedRow = std::min(gridSize - 1, selectedRow + 1);
                     break;
+                case 'f':
+                    if (!args.empty()) {
+                        auto matches = searchPokemon(args);
+                        if (!matches.empty()) {
+                            std::cout << "🔍 Pokemon matches for '" << args << "':" << std::endl;
+                            for (int i = 0; i < std::min(5, static_cast<int>(matches.size())); i++) {
+                                std::cout << "   " << (i+1) << ". " << matches[i] << std::endl;
+                            }
+                            std::cout << "Use 'p [name]' to place a Pokemon" << std::endl;
+                        } else {
+                            std::cout << "❌ No Pokemon found matching '" << args << "'" << std::endl;
+                        }
+                    } else {
+                        std::cout << "Usage: f [pokemon name]" << std::endl;
+                    }
+                    break;
                 case 'a':
                     selectedCol = std::max(0, selectedCol - 1);
                     break;
@@ -326,6 +364,24 @@ public:
                     return;
                 case '?':
                     showHelp();
+                    break;
+                case 't':
+                    // Test command - show specific Pokemon data
+                    if (!args.empty()) {
+                        int pokemonId = findPokemonByName(args);
+                        if (pokemonId >= 0) {
+                            const Pokemon* p = &POKEMON_DATABASE[pokemonId];
+                            std::cout << "🔍 " << p->name << " data:" << std::endl;
+                            std::cout << "   Type1: " << typeToString(p->type1) << " (" << (int)p->type1 << ")" << std::endl;
+                            std::cout << "   Type2: " << typeToString(p->type2) << " (" << (int)p->type2 << ")" << std::endl;
+                            std::cout << "   Generation: " << p->generation << std::endl;
+                            std::cout << "   Region: " << regionToString(p->region) << std::endl;
+                        } else {
+                            std::cout << "❌ Pokemon not found: " << args << std::endl;
+                        }
+                    } else {
+                        std::cout << "Usage: t [pokemon name] - Test Pokemon data" << std::endl;
+                    }
                     break;
                 default:
                     // Try to search Pokemon
