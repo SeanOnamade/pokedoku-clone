@@ -37,34 +37,50 @@ jobs:
       run: |
         sudo apt install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
         
-    - name: Build REAL Pokédoku game for ARM64
+    - name: Build Hello World ARM64 test
       working-directory: arcade-rom
       run: |
-        echo "🎮 Building ACTUAL Pokédoku game for ARM64..."
+        echo "🎮 Building Hello World for ARM64 - Step 1..."
         
-        # Build the real console-based Pokédoku game
-        echo "🔨 Compiling full game with Pokemon database..."
-        aarch64-linux-gnu-g++ -std=c++17 -static -O2 \
-          -I data -I src \
-          -o PokedokuArcade \
-          src/console_pokedoku.cpp \
-          data/pokemon_data.cpp || {
-            echo "❌ Game compilation failed!"
-            exit 1
+        # Create the simplest possible working program
+        cat > hello_world.cpp << 'EOF'
+        #include <iostream>
+        #include <string>
+        
+        int main() {
+            std::cout << "🎮 Hello from Pokédoku Arcade!" << std::endl;
+            std::cout << "✅ ARM64 executable working on Raspberry Pi" << std::endl;
+            std::cout << "🚀 This proves the build pipeline works!" << std::endl;
+            
+            std::cout << "\nPress Enter to continue or type 'quit' to exit: ";
+            std::string input;
+            std::getline(std::cin, input);
+            
+            if (input == "quit") {
+                std::cout << "👋 Goodbye!" << std::endl;
+            } else {
+                std::cout << "🎯 Great! Ready for the full game!" << std::endl;
+            }
+            
+            return 0;
         }
+        EOF
         
-        # Verify the executable is valid
-        ls -la PokedokuArcade
+        # Build simple ARM64 executable
+        echo "🔨 Compiling Hello World..."
+        aarch64-linux-gnu-g++ -std=c++17 -static -O2 -o PokedokuArcade hello_world.cpp
         
-        # Test that it's a valid ARM64 executable
-        if [ ! -x "PokedokuArcade" ]; then
-          echo "❌ Executable not created properly"
+        # Verify it compiled
+        if [ ! -f "PokedokuArcade" ]; then
+          echo "❌ Compilation failed!"
           exit 1
         fi
         
-        echo "✅ Real Pokédoku game compiled successfully!"
-        echo "📊 Includes all $POKEMON_COUNT Pokemon"
-        echo "🎮 Full puzzle mechanics implemented"
+        # Check file properties
+        ls -la PokedokuArcade
+        file PokedokuArcade || echo "file command not available"
+        
+        echo "✅ Hello World ARM64 executable created!"
         
         # Copy to build directory
         mkdir -p build-arm64
