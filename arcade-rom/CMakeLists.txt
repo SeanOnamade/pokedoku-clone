@@ -35,6 +35,7 @@ set(SOURCES
     src/input.cpp
     src/audio.cpp
     src/game_state.cpp
+    src/virtual_keyboard.cpp
     data/pokemon_data.cpp
 )
 
