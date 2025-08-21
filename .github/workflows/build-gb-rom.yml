@@ -17,7 +17,14 @@ jobs:
         run: |
           set -eu
           GBDK_VERSION=4.2.0
-          curl -L -o gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/${GBDK_VERSION}/gbdk-${GBDK_VERSION}-linux64.tar.gz
+          # Prefer canonical asset name; fallback to versioned pattern
+          URL_PRIMARY=https://github.com/gbdk-2020/gbdk-2020/releases/download/${GBDK_VERSION}/gbdk-linux64.tar.gz
+          URL_FALLBACK=https://github.com/gbdk-2020/gbdk-2020/releases/download/${GBDK_VERSION}/gbdk-${GBDK_VERSION}-linux64.tar.gz
+          echo "Downloading GBDK-2020 from: $URL_PRIMARY"
+          if ! curl -fL -o gbdk.tar.gz "$URL_PRIMARY"; then
+            echo "Primary download failed, trying fallback: $URL_FALLBACK"
+            curl -fL -o gbdk.tar.gz "$URL_FALLBACK"
+          fi
           mkdir -p "$HOME/gbdk"
           tar -xzf gbdk.tar.gz -C "$HOME/gbdk" --strip-components=1
           echo "GBDK_HOME=$HOME/gbdk" >> $GITHUB_ENV
