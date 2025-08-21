@@ -20,13 +20,18 @@ static INT16 cells[GRID_H][GRID_W]; // -1 empty, else index into POKEMON_GB
 
 static void draw_title(void) {
 	cls();
-	printf("POKEDOKU GB\n\nPress START\n");
+	gotoxy(2, 6);
+	printf("POKEDOKU GB");
+	gotoxy(3, 9);
+	printf("Press START");
 }
 
 static void draw_grid(void) {
 	cls();
-	printf("POKEDOKU GB\n");
-	printf("Types: F/W/G  | Cols: Gen1/2/3\n\n");
+	gotoxy(2, 0);
+	printf("POKEDOKU GB");
+	gotoxy(0, 2);
+	printf("Types: F/W/G  | Cols: Gen1/2/3");
 	for (UINT8 y = 0; y < GRID_H; y++) {
 		for (UINT8 x = 0; x < GRID_W; x++) {
 			UINT8 selected = (x == cursor_x && y == cursor_y);
@@ -89,7 +94,7 @@ void main(void) {
 	font_init();
 	font_set(font_load(font_ibm));
 	SHOW_BKG;
-	SHOW_WIN;
+	HIDE_WIN;
 	DISPLAY_ON;
 	// Title screen
 	draw_title();
