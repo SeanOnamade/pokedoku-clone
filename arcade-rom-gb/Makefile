@@ -6,7 +6,7 @@ LCC := $(GBDK_HOME)/bin/lcc
 TARGET := pokedoku
 OUT := $(TARGET).gb
 
-SRC := src/main.c
+SRC := src/main.c src/pokemon_data.c
 
 all: $(OUT)
 
