@@ -1,56 +1,37 @@
 #include <gb/gb.h>
-#include <gbdk/font.h>
 #include <gbdk/console.h>
 #include <stdio.h>
-#include "pokemon_data.h"
 
 // Simple 3x3 grid demo for proof-of-run
 
 #define GRID_W 3
 #define GRID_H 3
 
-// Row constraints: Types (1=Fire,2=Water,3=Grass)
-static const UINT8 ROW_CONS[GRID_H] = {1, 2, 3};
-// Column constraints: Generations (1..3)
-static const UINT8 COL_CONS[GRID_W] = {1, 2, 3};
-
 static UINT8 cursor_x = 0;
 static UINT8 cursor_y = 0;
-static INT16 cells[GRID_H][GRID_W]; // -1 empty, else index into POKEMON_GB
+static UINT8 cells[GRID_H][GRID_W]; // 0 empty, 1 X
 
 static void draw_title(void) {
 	cls();
-	gotoxy(2, 6);
-	printf("POKEDOKU GB");
-	gotoxy(3, 9);
-	printf("Press START");
+	printf("POKEDOKU GB\n\nPress START\n");
 }
 
 static void draw_grid(void) {
 	cls();
-	gotoxy(2, 0);
-	printf("POKEDOKU GB");
-	gotoxy(0, 2);
-	printf("Types: F/W/G  | Cols: Gen1/2/3");
+	printf("POKEDOKU GB\n\n");
 	for (UINT8 y = 0; y < GRID_H; y++) {
 		for (UINT8 x = 0; x < GRID_W; x++) {
 			UINT8 selected = (x == cursor_x && y == cursor_y);
-			char c = (cells[y][x] >= 0) ? 'O' : '.';
+			char c = cells[y][x] ? 'X' : '.';
 			if (selected) {
 				printf("[%c]", c);
 			} else {
 				printf(" %c ", c);
 			}
 		}
-		switch (ROW_CONS[y]) {
-			case 1: printf("  <- Fire\n"); break;
-			case 2: printf("  <- Water\n"); break;
-			case 3: printf("  <- Grass\n"); break;
-			default: printf("\n");
-		}
+		printf("\n");
 	}
-	printf("\nCols: Gen1 Gen2 Gen3\n");
-	printf("D-Pad move, A choose, B clear\n");
+	printf("\nD-Pad move, A toggle, B clear\n");
 }
 
 static UINT8 matches_constraints(const PokemonGB *p, UINT8 row, UINT8 col) {
@@ -91,10 +72,7 @@ static INT16 choose_pokemon_for_cell(UINT8 row, UINT8 col) {
 }
 
 void main(void) {
-	font_init();
-	font_set(font_load(font_ibm));
 	SHOW_BKG;
-	HIDE_WIN;
 	DISPLAY_ON;
 	// Title screen
 	draw_title();
@@ -104,7 +82,7 @@ void main(void) {
 	// Init cells
 	for (UINT8 y = 0; y < GRID_H; y++)
 		for (UINT8 x = 0; x < GRID_W; x++)
-			cells[y][x] = -1;
+			cells[y][x] = 0;
 
 	draw_grid();
 
@@ -131,15 +109,12 @@ void main(void) {
 			waitpadup();
 		}
 		if (keys & J_A) {
-			INT16 idx = choose_pokemon_for_cell(cursor_y, cursor_x);
-			if (idx >= 0) {
-				cells[cursor_y][cursor_x] = idx;
-			}
+			cells[cursor_y][cursor_x] = 1;
 			draw_grid();
 			waitpadup();
 		}
 		if (keys & J_B) {
-			cells[cursor_y][cursor_x] = -1;
+			cells[cursor_y][cursor_x] = 0;
 			draw_grid();
 			waitpadup();
 		}
