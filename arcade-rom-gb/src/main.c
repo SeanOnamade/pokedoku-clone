@@ -1,5 +1,5 @@
 #include <gb/gb.h>
-#include <gb/font.h>
+#include <gbdk/font.h>
 #include <gbdk/console.h>
 #include <stdio.h>
 #include "pokemon_data.h"
