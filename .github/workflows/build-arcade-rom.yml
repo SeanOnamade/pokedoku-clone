@@ -83,10 +83,12 @@ jobs:
           cp -r assets deploy/pokedoku-arcade/
         fi
         
-        # Create launcher script
+        # Create launcher script that fixes its own permissions
         cat > deploy/pokedoku-arcade/pokedoku-arcade.sh << 'EOF'
         #!/bin/bash
         cd "$(dirname "$0")"
+        # Fix permissions in case they were lost during file transfer
+        chmod +x PokedokuArcade
         ./PokedokuArcade "$@"
         EOF
         chmod +x deploy/pokedoku-arcade/pokedoku-arcade.sh
