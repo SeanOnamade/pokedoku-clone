@@ -85,11 +85,12 @@ static INT16 choose_pokemon_for_cell(UINT8 row, UINT8 col) {
 }
 
 void main(void) {
+	// Keep LCD off while preparing VRAM text to avoid blank/tearing
+	DISPLAY_OFF;
 	SHOW_BKG;
-	DISPLAY_ON;
-
 	// Title screen
 	draw_title();
+	DISPLAY_ON;
 	waitpad(J_START);
 	waitpadup();
 
@@ -101,6 +102,8 @@ void main(void) {
 	draw_grid();
 
 	while (1) {
+		// Ensure LCD is on during loop (some emus power-manage)
+		if (!(LCDC_REG & LCDCF_ON)) DISPLAY_ON;
 		UINT8 keys = joypad();
 		if (keys & J_LEFT) {
 			if (cursor_x > 0) cursor_x--;
