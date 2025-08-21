@@ -1,0 +1,38 @@
+name: Build Game Boy ROM
+
+on:
+  push:
+    branches:
+      - arcade-rom-gb
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download GBDK-2020
+        run: |
+          set -eu
+          GBDK_VERSION=4.2.0
+          curl -L -o gbdk.tar.gz https://github.com/gbdk-2020/gbdk-2020/releases/download/${GBDK_VERSION}/gbdk-${GBDK_VERSION}-linux64.tar.gz
+          mkdir -p "$HOME/gbdk"
+          tar -xzf gbdk.tar.gz -C "$HOME/gbdk" --strip-components=1
+          echo "GBDK_HOME=$HOME/gbdk" >> $GITHUB_ENV
+          echo "$HOME/gbdk/bin" >> $GITHUB_PATH
+
+      - name: Build ROM
+        working-directory: arcade-rom-gb
+        run: |
+          make clean
+          make
+
+      - name: Upload ROM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokedoku-gb
+          path: arcade-rom-gb/pokedoku.gb
+
+
