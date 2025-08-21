@@ -1,4 +1,5 @@
 #include <gb/gb.h>
+#include <gb/font.h>
 #include <gbdk/console.h>
 #include <stdio.h>
 #include "pokemon_data.h"
@@ -85,7 +86,10 @@ static INT16 choose_pokemon_for_cell(UINT8 row, UINT8 col) {
 }
 
 void main(void) {
+	font_init();
+	font_set(font_load(font_ibm));
 	SHOW_BKG;
+	SHOW_WIN;
 	DISPLAY_ON;
 	// Title screen
 	draw_title();
