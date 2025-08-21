@@ -6,6 +6,7 @@
 #include <sstream>
 #include <iomanip>
 #include <cctype>
+#include <ctime>
 #include "pokemon_data.h"
 
 class ConsolePokeDoku {
