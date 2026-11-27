@@ -20,6 +20,9 @@ on:
 jobs:
   generate-puzzles:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     
     env:
       # Supabase credentials from repository secrets
@@ -61,6 +64,13 @@ jobs:
           echo "Force: ${{ github.event.inputs.force }}"
           
           node scripts/generate-daily-puzzles-simple.mjs $DATE_ARG $FORCE_FLAG
+          
+      - name: Keep workflow active
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/daily-puzzles.yml/enable"
           
       - name: Notify on failure
         if: failure()
